@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.24';
-import { generatePython, teachNames } from './blocks.js?v=0.3.24';
-import { buildToolbox } from './toolbox.js?v=0.3.24';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.24';
-import { makeZip } from './zip.js?v=0.3.24';
-import { initHelp } from './help.js?v=0.3.24';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.24';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.24';
-import { WebGamepad } from './gamepad.js?v=0.3.24';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.24';
-import { HuskyMonitor } from './huskymon.js?v=0.3.24';
-import { initLearn } from './learn.js?v=0.3.24';
-import { initAiGuide } from './aiguide.js?v=0.3.24';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.24';
-import { initTutor } from './tutor.js?v=0.3.24';
-import { initPwa } from './pwa.js?v=0.3.24';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.25';
+import { generatePython, teachNames } from './blocks.js?v=0.3.25';
+import { buildToolbox } from './toolbox.js?v=0.3.25';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.25';
+import { makeZip } from './zip.js?v=0.3.25';
+import { initHelp } from './help.js?v=0.3.25';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.25';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.25';
+import { WebGamepad } from './gamepad.js?v=0.3.25';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.25';
+import { HuskyMonitor } from './huskymon.js?v=0.3.25';
+import { initLearn } from './learn.js?v=0.3.25';
+import { initAiGuide } from './aiguide.js?v=0.3.25';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.25';
+import { initTutor } from './tutor.js?v=0.3.25';
+import { initPwa } from './pwa.js?v=0.3.25';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -147,6 +147,7 @@ function selectHub(key, keepBlocks = true) {
 workspace.addChangeListener((e) => {
   if (e.isUiEvent) return;
   refreshCode();
+  watchPreview();
   save();
 });
 
@@ -189,7 +190,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.24');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.25');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -316,7 +317,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.24`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.25`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -380,12 +381,16 @@ function traceLine(x) {
   if (id) runGlow(id, +(m[2] || 0));
   return true;
 }
-// ── 변수 모니터: 허브가 보내는 「@VR:번호:값」 을 터미널 위 패널에 보임 (▶ 실행 때만)
-let watchNames = [];
+// ── 모니터: 블록 캔버스 위에 변수 · 컬러센서 값을 보임
+//   허브가 보내는 「@VR:번호:값」 (▶ 실행 때). 실행 전에도 무엇을 보일지 미리 보여 줌(값 –)
+let watchItems = []; // { name, kind: 'var' | 'color' | 'num' }
 const watchVals = new Map();
-function watchSetup(names) {
-  watchNames = names || [];
+const SWATCH = { RED: '#E53935', ORANGE: '#FB8C00', YELLOW: '#FDD835', GREEN: '#43A047', CYAN: '#26C6DA', BLUE: '#1E88E5', VIOLET: '#7E57C2', MAGENTA: '#D81B60', WHITE: '#FFFFFF', GRAY: '#9E9E9E', BLACK: '#212121', BROWN: '#795548', NONE: 'transparent' };
+function watchSetup(items, keep = false) {
+  const old = new Map(watchItems.map((w, i) => [w.name, watchVals.get(i)]));
+  watchItems = items || [];
   watchVals.clear();
+  if (keep) watchItems.forEach((w, i) => old.get(w.name) !== undefined && watchVals.set(i, old.get(w.name)));
   watchRender();
 }
 function watchLine(x) {
@@ -398,20 +403,76 @@ function watchLine(x) {
 function watchRender(hit = -1) {
   const el = $('#varMon');
   if (!el) return;
-  el.hidden = !watchNames.length;
+  el.hidden = !watchItems.length;
   if (el.hidden) return;
-  if (el.children.length !== watchNames.length + 1) {
-    el.innerHTML = `<b class="vm-title">${t('vm.title')}</b>` + watchNames.map(() => '<span class="vm-item"><i></i><em></em></span>').join('');
-    [...el.querySelectorAll('.vm-item')].forEach((s, i) => (s.firstChild.textContent = watchNames[i]));
+  const body = el.querySelector('.vm-body');
+  const key = watchItems.map((w) => w.kind + ':' + w.name).join('|');
+  if (body.dataset.key !== key) {
+    body.dataset.key = key;
+    body.innerHTML = watchItems.map(() => '<div class="vm-item"><i></i><em></em></div>').join('');
+    [...body.children].forEach((r, i) => ((r.firstChild.textContent = watchItems[i].name), (r.firstChild.title = watchItems[i].name)));
   }
-  [...el.querySelectorAll('.vm-item')].forEach((s, i) => {
-    const v = watchVals.has(i) ? watchVals.get(i) : '–';
-    if (s.lastChild.textContent !== v) s.lastChild.textContent = v;
-    if (i === hit) {
-      s.classList.remove('vm-hit');
-      void s.offsetWidth;
-      s.classList.add('vm-hit');
+  [...body.children].forEach((r, i) => {
+    const w = watchItems[i];
+    const v = watchVals.has(i) ? watchVals.get(i) : null;
+    const em = r.lastChild;
+    if (em.dataset.v !== String(v)) {
+      em.dataset.v = String(v);
+      if (v === null) em.textContent = '–';
+      else if (w.kind === 'color') {
+        const c = SWATCH[v] !== undefined ? v : null;
+        em.innerHTML = `<span class="vm-sw" style="background:${c ? SWATCH[c] : 'transparent'}"></span>`;
+        const label = c ? t('o.color.' + c) : v;
+        em.append(label === 'o.color.' + c ? v : label);
+      } else em.textContent = v;
     }
+    if (i === hit) {
+      r.classList.remove('vm-hit');
+      void r.offsetWidth;
+      r.classList.add('vm-hit');
+    }
+  });
+}
+// 실행 전 미리 보기: 블록을 바꿀 때마다 무엇을 보일지 다시 계산 (값은 이름이 같으면 유지)
+let watchTimer = 0;
+function watchPreview() {
+  clearTimeout(watchTimer);
+  watchTimer = setTimeout(() => {
+    try {
+      watchSetup(generatePython(workspace, { trace: true }).watch, true);
+    } catch (e) { /* 미리 보기 실패는 무시 */ }
+  }, 400);
+}
+// 접기 · 끌어 옮기기 (위치는 기억)
+{
+  const el = $('#varMon');
+  const head = el.querySelector('.vm-head');
+  el.querySelector('.vm-fold').addEventListener('click', (e) => {
+    e.stopPropagation();
+    el.classList.toggle('vm-folded');
+    e.currentTarget.textContent = el.classList.contains('vm-folded') ? '+' : '−';
+  });
+  try {
+    const p = JSON.parse(localStorage.getItem('rm.vmPos') || 'null');
+    if (p) Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', right: 'auto' });
+  } catch (e) { /* 무시 */ }
+  head.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const box = el.parentElement.getBoundingClientRect();
+    const r0 = el.getBoundingClientRect();
+    const dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+    head.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const x = Math.max(0, Math.min(box.width - r0.width, ev.clientX - box.left - dx));
+      const y = Math.max(0, Math.min(box.height - 30, ev.clientY - box.top - dy));
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto' });
+    };
+    const up = () => {
+      head.removeEventListener('pointermove', move);
+      try { localStorage.setItem('rm.vmPos', JSON.stringify({ x: parseInt(el.style.left), y: parseInt(el.style.top) })); } catch (e) { /* 무시 */ }
+    };
+    head.addEventListener('pointermove', move);
+    head.addEventListener('pointerup', up, { once: true });
   });
 }
 const runBlocks = new Map(); // 줄기 번호 → 밝힌 블록
@@ -502,7 +563,7 @@ async function sendToHub(andRun, override) {
     src = g.code;
     traceIds = g.traceIds;
     watchSetup(g.watch);
-  } else watchSetup([]);
+  } else watchSetup(watchItems); // 허브에 저장 · 직접 편집: 모니터 값은 오지 않음 (– 로)
   const bar = $('#progress');
   try {
     $('#btnRun').disabled = true;

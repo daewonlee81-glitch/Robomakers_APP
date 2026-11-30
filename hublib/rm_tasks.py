@@ -16,6 +16,7 @@
 from pybricks.tools import wait, StopWatch
 
 _sw = StopWatch()
+IDLE = None  # 모든 줄기가 기다릴 때 부를 함수 (에디터의 모니터)
 
 
 def sleep(ms):
@@ -56,4 +57,6 @@ def run(*tasks):
             except StopIteration:
                 tasks.remove(g)
         if idle and tasks:
+            if IDLE:
+                IDLE()
             wait(1)

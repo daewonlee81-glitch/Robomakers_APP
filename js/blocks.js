@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.24';
-import { t, cocoLabel } from './i18n.js?v=0.3.24';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.24';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.24';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.24';
+import { hub } from './hubs.js?v=0.3.25';
+import { t, cocoLabel } from './i18n.js?v=0.3.25';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.25';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.25';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.25';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -693,25 +693,39 @@ def _t(n, f=0):
             _tt = m
             print("@BK:" + str(n))`;
 
-// 변수 모니터: 값이 바뀐 변수만 「@VR:번호:값」 으로 보냄 (블록 하나 실행할 때마다 확인, 0.1초에 8줄까지)
-const WATCH_DEF = (watch) => `_vl = [None] * ${watch.length}
-_vm = 0
-_vc = 0
-def _v(f=0):
-    global _vm, _vc
+// 모니터(변수 · 컬러센서): 0.1초마다 값이 바뀐 것만 「@VR:번호:값」 으로 보냄
+//   블록 하나 실행할 때(_t) · 기다리는 동안(wait 를 감쌈) · 시작 블록 여러 개면 rm_tasks 가 쉴 때 확인
+const COLOR_NAMES = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'CYAN', 'BLUE', 'VIOLET', 'MAGENTA', 'WHITE', 'GRAY', 'BLACK', 'BROWN', 'NONE'];
+const WATCH_DEF = (watch, tasks) => `_vl = [None] * ${watch.length}
+_vm = -1000
+${watch.some((w) => w.kind === 'color') ? `_CN = (${COLOR_NAMES.map((c) => `'${c}'`).join(', ')})
+def _cname(c):
+    if c is None:
+        return 'NONE'
+    for k in _CN:
+        if c == getattr(Color, k, None):
+            return k
+    return str(c)
+` : ''}def _v(f=0):
+    global _vm
     m = _tw.time()
-    if f or m - _vm > 100:
-        _vm = m
-        _vc = 0
-    if _vc > 7:
+    if not f and m - _vm < 100:
         return
+    _vm = m
     i = 0
     for x in (${watch.map((w) => w.py).join(', ')},):
         if x != _vl[i] or type(x) != type(_vl[i]):
             _vl[i] = x
-            _vc += 1
             print("@VR:%d:%s" % (i, str(x)[:40]))
-        i += 1`;
+        i += 1
+_w0 = wait
+def wait(ms):
+    _v()
+    while ms > 100:
+        _w0(100)
+        ms -= 100
+        _v()
+    _w0(ms)${tasks ? '\nrm_tasks.IDLE = _v' : ''}`;
 
 /**
  * 시작 블록 아래와 함수 정의만 파이썬으로 만듭니다.
@@ -743,7 +757,6 @@ function generate_(workspace, trace, traceIds) {
     try {
       for (const v of Blockly.Variables.allUsedVarModels(workspace)) watch.push({ name: v.getName ? v.getName() : v.name, py: G.getVariableName(v.getId ? v.getId() : v.id) });
     } catch (e) { /* 변수 모니터 없이 실행 */ }
-    watch.splice(12);
   }
 
   let main = '';
@@ -792,7 +805,23 @@ function generate_(workspace, trace, traceIds) {
     imp('pybricks.tools', 'StopWatch');
     out = out.replace(/\n\n/, '\nfrom pybricks.tools import StopWatch\n\n');
     let def = tasks ? TRACE_DEF_TASKS(tasks.count) : TRACE_DEF;
-    if (watch.length) def = WATCH_DEF(watch) + '\n' + def.replace(/^(def _t\(.*\):\n)/m, '$1    _v()\n');
+    // 장치도 모니터에 (프로그램에 쓰인 것만, 장치 설정 순서대로)
+    //   모터 각도 · 컬러센서 색·반사광 · 초음파 거리 · 자이로(EV3 자이로 센서 각도 / SPIKE 허브 방향)
+    for (const [k, line] of G.rmSetup_) {
+      const p = k.slice(k.indexOf('_') + 1);
+      if (/^motor_\w+ = Motor\(/.test(line)) watch.push({ name: t('vm.motor', p), py: `${k}.angle()`, kind: 'num' });
+      else if (/^color_\w+ = ColorSensor\(/.test(line))
+        watch.push({ name: t('vm.color', p), py: `_cname(${k}.color())`, kind: 'color' }, { name: t('vm.refl', p), py: `${k}.reflection()`, kind: 'num' });
+      else if (/^ultra_\w+ = UltrasonicSensor\(/.test(line)) watch.push({ name: t('vm.ultra', p), py: `${k}.distance()`, kind: 'num' });
+      else if (/^gyro_\w+ = GyroSensor\(/.test(line)) watch.push({ name: t('vm.gyro', p), py: `${k}.angle()`, kind: 'num' });
+    }
+    const usesImu = workspace.getAllBlocks(false).some((b) => b.isEnabled() && (/^rm_imu_/.test(b.type) || (b.type === 'rm_drive_setup' && b.getFieldValue('GYRO') === 'TRUE')));
+    if (usesImu && hub().imu && G.rmSetup_.has('hub')) watch.push({ name: t('vm.heading'), py: 'int(hub.imu.heading())', kind: 'num' });
+    watch.splice(16);
+    if (watch.length) {
+      def = WATCH_DEF(watch, tasks) + '\n' + def.replace(/^(def _t\(.*\):\n)/m, '$1    _v()\n');
+      out = out.replace(/\n\n/, '\nfrom pybricks.tools import wait\n' + (watch.some((w) => w.kind === 'color') ? 'from pybricks.parameters import Color\n' : '') + '\n');
+    }
     out += def + '\n\n';
   }
   out += t('gen.start') + '\n' + (tasks ? t('gen.tasks', tasks.count) + '\n' + tasks.main() : main.trim() ? main : 'pass\n');
@@ -809,5 +838,5 @@ function generate_(workspace, trace, traceIds) {
       return slow ? `_t(${n}, 1)` : `_t(${n})`;
     });
   }
-  return { code: out.replace(/\n{3,}/g, '\n\n'), hasStart, traceIds, tasks: tasks ? tasks.count : 0, watch: watch.map((w) => w.name) };
+  return { code: out.replace(/\n{3,}/g, '\n\n'), hasStart, traceIds, tasks: tasks ? tasks.count : 0, watch: watch.map((w) => ({ name: w.name, kind: w.kind || 'var' })) };
 }

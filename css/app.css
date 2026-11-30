@@ -436,11 +436,19 @@ textarea.code:focus { outline: 2px solid var(--brand); }
 .es-hit .es-big { color: #6B3FC2; animation: rmGlow .6s ease-in-out 3 alternate; }
 .es-no { color: #A15C00; }
 
-/* 변수 모니터 (터미널 위) */
-.varmon { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line, #E3E8F0); max-height: 96px; overflow: auto; }
-.varmon .vm-title { font-size: 12px; color: #6B7A96; margin-right: 2px; }
-.varmon .vm-item { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #FFF3E0; border: 1px solid #FFB74D; font-size: 13px; }
-.varmon .vm-item i { font-style: normal; color: #8A5A00; }
-.varmon .vm-item em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
+/* 모니터 (블록 캔버스 오른쪽 위에 뜸 · 머리를 끌어 옮김) */
+.wswrap { flex: 1; min-width: 0; height: 100%; position: relative; }
+.wswrap #blocklyDiv { width: 100%; }
+.varmon { position: absolute; top: 12px; right: 16px; z-index: 30; min-width: 170px; max-width: 280px; background: rgba(255,255,255,.96); border: 1px solid #FFB74D; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); font-size: 13px; user-select: none; }
+.varmon .vm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: #FFF3E0; border-radius: 12px 12px 0 0; cursor: move; }
+.varmon .vm-head b { font-size: 12px; color: #8A5A00; }
+.varmon .vm-fold { border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; color: #8A5A00; padding: 0 2px; }
+.varmon.vm-folded .vm-body { display: none; }
+.varmon.vm-folded .vm-head { border-radius: 12px; }
+.varmon .vm-body { padding: 4px 6px 6px; max-height: 50vh; overflow: auto; }
+.varmon .vm-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-radius: 8px; }
+.varmon .vm-item i { font-style: normal; color: #5A6478; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.varmon .vm-item em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
+.varmon .vm-sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
 .varmon .vm-hit { animation: vmhit .5s ease-out; }
-@keyframes vmhit { from { background: #FFD54F; } to { background: #FFF3E0; } }
+@keyframes vmhit { from { background: #FFE082; } to { background: transparent; } }
