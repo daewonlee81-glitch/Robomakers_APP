@@ -1,7 +1,7 @@
 // toolbox.js — 허브에 맞는 블록 꾸러미(툴박스)
-import { HUBS } from './hubs.js?v=0.3.25';
-import { C } from './blocks.js?v=0.3.25';
-import { t } from './i18n.js?v=0.3.25';
+import { HUBS } from './hubs.js?v=0.3.26';
+import { C } from './blocks.js?v=0.3.26';
+import { t } from './i18n.js?v=0.3.26';
 
 const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -48,12 +48,17 @@ export function buildToolbox(hubKey) {
 
   const sensors = [];
   if (h.sensors.includes('color') || h.sensors.includes('ev3color')) {
-    sensors.push(b('rm_color_is', null, { PORT: h.sensorPorts[h.sensorPorts.length > 2 ? 2 : 0] }), b('rm_color_value'));
+    const cp = { PORT: h.sensorPorts[h.sensorPorts.length > 2 ? 2 : 0] };
+    sensors.push(b('rm_color_is', null, cp), b('rm_color_value'));
   }
   if (h.sensors.includes('ultrasonic') || h.sensors.includes('ev3ultrasonic')) sensors.push(b('rm_ultra_distance'));
   if (h.sensors.includes('force')) sensors.push(b('rm_force_pressed'), b('rm_force_value'));
   if (h.sensors.includes('touch')) sensors.push(b('rm_touch_pressed'));
   if (h.sensors.includes('gyro')) sensors.push(b('rm_gyro_value'), b('rm_gyro_reset'));
+  if (h.sensors.includes('color') || h.sensors.includes('ev3color')) {
+    const cp = { PORT: h.sensorPorts[h.sensorPorts.length > 2 ? 2 : 0] };
+    sensors.push(label(t('tb.clearn')), b('rm_color_learn', null, cp), b('rm_color_learned_is', null, cp), b('rm_color_learned', null, cp));
+  }
   if (h.imu) sensors.push(label(t('tb.hub')), b('rm_imu_value'), b('rm_imu_reset'));
   if (h.buttons.length) sensors.push(b('rm_hub_button'));
   sensors.push(label(t('tb.time')), b('rm_timer_value'), b('rm_timer_reset'));

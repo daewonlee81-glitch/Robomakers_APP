@@ -1,6 +1,6 @@
 // examples.js — 예제 프로그램 (Blockly 직렬화 형식으로 조립)
 
-import { t } from './i18n.js?v=0.3.25';
+import { t } from './i18n.js?v=0.3.26';
 
 const N = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -342,6 +342,33 @@ EXAMPLES.escolor = {
           [is('BLUE'), [B('rm_light', { COLOR: 'BLUE' }), B('rm_es_oled_text', { PORT: 'A', SIZE: '2' }, { ROW: N(5), TEXT: T('BLUE') })]],
         ], [B('rm_light_off'), B('rm_es_oled_text', { PORT: 'A', SIZE: '2' }, { ROW: N(5), TEXT: T('-') })]),
         B('rm_wait', {}, { SEC: N(0.1) }),
+      ]),
+    ]));
+  },
+};
+EXAMPLES.clearn = {
+  // 컬러센서 색 학습: 왼쪽 버튼 = 학습 색 1, 오른쪽 버튼 = 학습 색 2 → 그다음 계속 알아보기
+  title: () => t('ex.clearn'),
+  hubs: ['prime', 'ev3'],
+  build: (h) => {
+    const P = h.sensorPorts[h.sensorPorts.length > 2 ? 2 : 0];
+    const btn = (k) => V(B('rm_hub_button', { BTN: k }));
+    const teach = (k, n, f) => [
+      B('rm_wait_until', {}, { COND: btn(k) }),
+      B('rm_color_learn', { PORT: P, N: n }),
+      B('rm_beep', {}, { FREQ: N(f), SEC: N(0.15) }),
+      B('rm_wait', {}, { SEC: N(0.5) }),
+    ];
+    return ws(start([
+      B('rm_print', {}, { TEXT: T(t('ex.clearn.hint')) }),
+      ...teach('LEFT', '1', 600),
+      ...teach('RIGHT', '2', 900),
+      forever([
+        { type: 'controls_if', extraState: { elseIfCount: 1, hasElse: true }, inputs: {
+          IF0: V(B('rm_color_learned_is', { PORT: P, N: '1' })), DO0: DO([B('rm_light', { COLOR: 'RED' })]),
+          IF1: V(B('rm_color_learned_is', { PORT: P, N: '2' })), DO1: DO([B('rm_light', { COLOR: 'GREEN' })]),
+          ELSE: DO([B('rm_light_off')]) } },
+        B('rm_wait', {}, { SEC: N(0.05) }),
       ]),
     ]));
   },

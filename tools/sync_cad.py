@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAD = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, '..', 'mindstorms-cad'))
 LANGS = {'ko': 'ko', 'en': 'en', 'ja': 'ja', 'zh': 'zh-CN', 'es': 'es'}
-LIBS = ['rm_aicam', 'rm_esp32', 'rm_husky', 'rm_link', 'rm_pad', 'rm_tasks', 'pupremote_hub', 'bluepad']
+LIBS = ['rm_aicam', 'rm_esp32', 'rm_husky', 'rm_link', 'rm_pad', 'rm_tasks', 'rm_colorlearn', 'pupremote_hub', 'bluepad']
 
 # 캐드 app.js(묶인 파일)에 직접 넣는 작은 고침 — (찾을 글, 바꿀 글). 이미 바뀌어 있으면 건너뜁니다.
 #   「시작」 블록 여러 개 동시 실행: 파이썬은 window.__wbTasks(js/tasks.js) 에 맡기고, 시뮬레이터는 시작 블록마다 따로 실행
@@ -35,7 +35,7 @@ APP_PATCHES = [
      'r=i.map(d=>e.blockToCode(d)),o=s.map(d=>e.blockToCode(d)),a=[...e.wbPre_.values()].join(""),l=e.finish(""),c=r.concat(o);'),
     ('${i.length?"":a}await Promise.all([', '${a}await Promise.all(['),
 ]
-WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
+WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
 WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'color.slot', 'tb.object', 'tb.teach', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
 
 # 시뮬레이터에서는 다르게 안내할 문구

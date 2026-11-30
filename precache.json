@@ -1,5 +1,5 @@
 {
-"version": "0.3.25",
+"version": "0.3.26",
 "files": [
 "./",
 "index.html",
@@ -40,6 +40,7 @@
 "hublib/bluepad.py",
 "hublib/pupremote_hub.py",
 "hublib/rm_aicam.py",
+"hublib/rm_colorlearn.py",
 "hublib/rm_esp32.py",
 "hublib/rm_husky.py",
 "hublib/rm_link.py",

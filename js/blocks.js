@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.25';
-import { t, cocoLabel } from './i18n.js?v=0.3.25';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.25';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.25';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.25';
+import { hub } from './hubs.js?v=0.3.26';
+import { t, cocoLabel } from './i18n.js?v=0.3.26';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.26';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.26';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.26';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -344,6 +344,22 @@ G.forBlock['rm_color_value'] = (b) => {
   const s = sensor(hub().devices.includes('ev3') ? 'ev3color' : 'color', b.getFieldValue('PORT'));
   return [`${s}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
 };
+
+// 컬러센서 색 학습 (hublib/rm_colorlearn.py): 지금 색을 학습 색 1~6 으로 기억하고, 가장 가까운 학습 색을 알아봄
+const LEARN_N = () => ['1', '2', '3', '4', '5', '6'].map((n) => [t('o.learn', n), n]);
+function colorLearner(p) {
+  const ev3 = isEv3();
+  const s = sensor(ev3 ? 'ev3color' : 'color', p);
+  imp('rm_colorlearn', 'ColorLearn');
+  setup('cl_' + p, `cl_${p} = ColorLearn(${s}, ${ev3 ? 'True' : 'False'})`);
+  return 'cl_' + p;
+}
+def('rm_color_learn', C.sensor, null, [dd('PORT', sensorPorts), dd('N', LEARN_N)], 'stmt');
+G.forBlock['rm_color_learn'] = (b) => `${colorLearner(b.getFieldValue('PORT'))}.learn(${b.getFieldValue('N')})\n`;
+def('rm_color_learned_is', C.sensor, null, [dd('PORT', sensorPorts), dd('N', LEARN_N)], 'bool');
+G.forBlock['rm_color_learned_is'] = (b) => [`${colorLearner(b.getFieldValue('PORT'))}.is_(${b.getFieldValue('N')})`, O.FUNCTION_CALL];
+def('rm_color_learned', C.sensor, null, [dd('PORT', sensorPorts)], 'num');
+G.forBlock['rm_color_learned'] = (b) => [`${colorLearner(b.getFieldValue('PORT'))}.nearest()`, O.FUNCTION_CALL];
 
 def('rm_ultra_distance', C.sensor, null, [dd('PORT', sensorPorts)], 'num');
 G.forBlock['rm_ultra_distance'] = (b) => {
@@ -812,6 +828,8 @@ function generate_(workspace, trace, traceIds) {
       if (/^motor_\w+ = Motor\(/.test(line)) watch.push({ name: t('vm.motor', p), py: `${k}.angle()`, kind: 'num' });
       else if (/^color_\w+ = ColorSensor\(/.test(line))
         watch.push({ name: t('vm.color', p), py: `_cname(${k}.color())`, kind: 'color' }, { name: t('vm.refl', p), py: `${k}.reflection()`, kind: 'num' });
+      else if (/^cl_\w+ = ColorLearn\(/.test(line))
+        watch.push({ name: t('vm.learn', p), py: `${k}.nearest()`, kind: 'num' }, { name: t(isEv3() ? 'vm.rgb' : 'vm.hsv', p), py: `${k}.raw()`, kind: 'num' });
       else if (/^ultra_\w+ = UltrasonicSensor\(/.test(line)) watch.push({ name: t('vm.ultra', p), py: `${k}.distance()`, kind: 'num' });
       else if (/^gyro_\w+ = GyroSensor\(/.test(line)) watch.push({ name: t('vm.gyro', p), py: `${k}.angle()`, kind: 'num' });
     }

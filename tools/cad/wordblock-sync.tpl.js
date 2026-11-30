@@ -123,6 +123,27 @@
   const mports = () => (W.hub()?.motorPorts || ['A', 'B']).map((p) => [p, p]);
   const dirs = (first) => opts('dir', first === 'CLOCKWISE' ? ['CLOCKWISE', 'COUNTERCLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
   def('rm_motor_pair_run', COL.motor, [dd('P1', mports), num('S1'), dd('P2', mports), num('S2')], 'stmt');
+  // 컬러센서 색 학습 (에디터 hublib/rm_colorlearn.py · 시뮬레이터는 바닥 색 이름을 기억)
+  const sports = () => (W.hub()?.sensorPorts || ['A', 'B']).map((p) => [p, p]);
+  const learnN = () => ['1', '2', '3', '4', '5', '6'].map((n) => [t('o.learn', n), n]);
+  def('rm_color_learn', '#2BB5D6', [dd('PORT', sports), dd('N', learnN)], 'stmt');
+  def('rm_color_learned_is', '#2BB5D6', [dd('PORT', sports), dd('N', learnN)], 'bool');
+  def('rm_color_learned', '#2BB5D6', [dd('PORT', sports)], 'num');
+  window.__wbCL = {
+    mem: {},
+    async now(api, p) {
+      for (const c of ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'CYAN', 'BLUE', 'VIOLET', 'MAGENTA', 'WHITE', 'BLACK', 'BROWN']) if (await api.wbColorIs(p, c)) return c;
+      return 'NONE';
+    },
+    async learn(api, p, n) { (this.mem[p] ||= {})[n] = await this.now(api, p); },
+    async nearest(api, p) {
+      const m = this.mem[p] || {};
+      const c = await this.now(api, p);
+      for (const n of Object.keys(m)) if (m[n] === c && c !== 'NONE') return +n;
+      return 0;
+    },
+  };
+
   // 가속 설정 (에디터와 같음, 시뮬레이터에서는 움직임에 영향 없음)
   /*@ACCEL@*/
   const accelOpts = () => opts('accel', ['0', '1', '2']);
@@ -234,6 +255,17 @@
     g.rm_motor_pair_run = pairGen(PY, 'rm_motor_run');
     g.rm_motor_pair_setup = pairGen(PY, 'rm_motor_setup');
     // 장치 설정은 캐드의 기존 생성기에 맡김 (reset 블록 코드에서 변수 이름만 가져옴)
+    const learner = function (b) {
+      const p = b.getFieldValue('PORT');
+      const ev3 = hubKey() === 'ev3';
+      const sv = String(PY.forBlock.rm_color_value.call(this, b, PY)[0]).split('.')[0];
+      imp('rm_colorlearn', 'ColorLearn');
+      PY.rmSetup_.set('cl_' + p, `cl_${p} = ColorLearn(${sv}, ${ev3 ? 'True' : 'False'})`);
+      return 'cl_' + p;
+    };
+    g.rm_color_learn = function (b) { return `${learner.call(this, b)}.learn(${b.getFieldValue('N')})\n`; };
+    g.rm_color_learned_is = function (b) { return [`${learner.call(this, b)}.is_(${b.getFieldValue('N')})`, 0]; };
+    g.rm_color_learned = function (b) { return [`${learner.call(this, b)}.nearest()`, 0]; };
     g.rm_motor_accel = function (b) {
       PY.definitions_.rm_accel = ACCEL_DEF;
       const m = String(PY.forBlock.rm_motor_reset.call(this, b, PY)).split('.')[0].trim();
@@ -323,6 +355,9 @@
     }
     g.rm_husky_of_id = (b) => (jv(b, 'ID'), [`api.wbNoDev('husky', -1)`, F]);
     g.rm_motor_accel = () => '';
+    g.rm_color_learn = (b) => `await window.__wbCL.learn(api, ${JSON.stringify(b.getFieldValue('PORT'))}, ${b.getFieldValue('N')});\n`;
+    g.rm_color_learned_is = (b) => [`((await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))})) === ${b.getFieldValue('N')})`, JO.EQUALITY];
+    g.rm_color_learned = (b) => [`(await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))}))`, F];
     g.rm_drive_accel = () => '';
     g.rm_ai_obj_seen = (b) => [`${X}.objSeen(${b.getFieldValue('OBJ')})`, F];
     g.rm_ai_obj_value = (b) => [`${X}.objValue(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
@@ -383,6 +418,11 @@
           items.splice(mr + 1, 0, blk('rm_motor_pair_run', { S1: n(50), S2: n(50) }, { P1: mp[0], P2: mp[1] }));
           const ms = items.findIndex((x) => x.type === 'rm_motor_setup');
           items.splice(ms + 1, 0, blk('rm_motor_pair_setup', null, { P1: mp[0], P2: mp[1] }));
+        }
+        const cv = items.findIndex((x) => x.type === 'rm_color_value');
+        if (cv >= 0 && !items.some((x) => x.type === 'rm_color_learn')) {
+          const P = { PORT: (hub?.sensorPorts || ['A'])[(hub?.sensorPorts || []).length > 2 ? 2 : 0] };
+          items.splice(cv + 1, 0, label(t('tb.clearn')), blk('rm_color_learn', null, P), blk('rm_color_learned_is', null, P), blk('rm_color_learned', null, P));
         }
         const mt = items.findIndex((x) => x.type === 'rm_motor_target');
         if (mt >= 0 && !items.some((x) => x.type === 'rm_motor_accel')) items.splice(mt + 1, 0, blk('rm_motor_accel', null, { LEVEL: '2' }));
