@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.23';
-import { t, cocoLabel } from './i18n.js?v=0.3.23';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.23';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.23';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.23';
+import { hub } from './hubs.js?v=0.3.24';
+import { t, cocoLabel } from './i18n.js?v=0.3.24';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.24';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.24';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.24';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -206,6 +206,45 @@ def('rm_motor_target', C.motor, null, [dd('PORT', motorPorts), num('SPEED'), num
 G.forBlock['rm_motor_target'] = (b) =>
   `${motor(b.getFieldValue('PORT'))}.run_target(${times(val(b, 'SPEED', O.MULTIPLICATIVE, '50'), 10)}, ${val(b, 'ANGLE', O.NONE, '0')})\n`;
 
+// 가속 설정: Pybricks 모터는 정해진 가속도로 속도를 올렸다 내리므로, 짧은 각도에서는 속도 %를 키워도
+// 목표 속도에 닿기 전에 도착해 50 과 100 이 같게 움직입니다. 이 블록으로 가속도를 바꿉니다.
+//   0 부드럽게 (처음 값의 1/3) · 1 보통 (모터의 처음 값으로 되돌림) · 2 빠르게 (처음 값의 5배, 허브가 거절하면 낮춤)
+const ACCEL_DEF = `_rm_acc0 = {}
+def _rm_scale(a, f):
+    if isinstance(a, tuple):
+        return tuple(max(1, int(x * f)) for x in a)
+    return max(1, int(a * f))
+def _rm_set(fn, a):
+    while True:
+        try:
+            fn(a)
+            return
+        except ValueError:
+            a = _rm_scale(a, 0.67)
+def _rm_accel(m, k):
+    a0 = _rm_acc0.get(id(m))
+    if a0 is None:
+        a0 = _rm_acc0[id(m)] = m.control.limits()[1]
+    _rm_set(lambda a: m.control.limits(acceleration=a), _rm_scale(a0, (0.34, 1, 5)[k]))
+def _rm_daccel(d, k):
+    s0 = _rm_acc0.get(id(d))
+    if s0 is None:
+        s0 = _rm_acc0[id(d)] = d.settings()
+    f = (0.34, 1, 5)[k]
+    _rm_set(lambda a: d.settings(straight_acceleration=a), _rm_scale(s0[1], f))
+    _rm_set(lambda a: d.settings(turn_acceleration=a), _rm_scale(s0[3], f))`;
+const ACCEL_OPTS = () => opts('accel', ['0', '1', '2']);
+def('rm_motor_accel', C.motor, null, [dd('PORT', motorPorts), dd('LEVEL', ACCEL_OPTS)], 'stmt');
+G.forBlock['rm_motor_accel'] = (b) => {
+  G.definitions_['rm_accel'] = ACCEL_DEF;
+  return `_rm_accel(${motor(b.getFieldValue('PORT'))}, ${b.getFieldValue('LEVEL')})\n`;
+};
+def('rm_drive_accel', C.drive, null, [dd('LEVEL', ACCEL_OPTS)], 'stmt');
+G.forBlock['rm_drive_accel'] = (b) => {
+  G.definitions_['rm_accel'] = ACCEL_DEF;
+  return `_rm_daccel(${driveBase()}, ${b.getFieldValue('LEVEL')})\n`;
+};
+
 def('rm_motor_stop', C.motor, null, [dd('PORT', motorPorts),
   dd('MODE', () => opts('stop', ['stop', 'brake', 'hold']))], 'stmt');
 G.forBlock['rm_motor_stop'] = (b) => `${motor(b.getFieldValue('PORT'))}.${b.getFieldValue('MODE')}()\n`;
@@ -278,11 +317,25 @@ def('rm_drive_reset', C.drive, null, [], 'stmt');
 G.forBlock['rm_drive_reset'] = () => `${driveBase()}.reset()\n`;
 
 // ════════════════════════ 센서 ════════════════════════
-def('rm_color_is', C.sensor, null, [dd('PORT', sensorPorts), dd('COLOR', COLORS)], 'bool');
+// 컬러센서가 알아보는 색
+//   EV3: 센서가 스스로 판정 — 검정·파랑·초록·노랑·빨강·흰색·갈색, 없으면 None
+//   SPIKE: 허브가 detectable_colors 목록 중 가장 가까운 색을 고름. 기본 목록은 빨강·노랑·초록·파랑·흰색·없음뿐이라
+//          그 밖의 색(주황·하늘·보라·자홍·검정·갈색)을 쓰면 시작할 때 목록에 더해 줍니다.
+const EV3_COLORS = ['BLACK', 'BLUE', 'GREEN', 'YELLOW', 'RED', 'WHITE', 'BROWN', 'NONE'];
+const SPIKE_DEFAULT_COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE', 'NONE'];
+const isEv3 = () => hub().devices.includes('ev3');
+def('rm_color_is', C.sensor, null, [dd('PORT', sensorPorts), dd('COLOR', () => opts('color', isEv3() ? EV3_COLORS : COLOR_KEYS))], 'bool');
 G.forBlock['rm_color_is'] = (b) => {
-  const s = sensor(hub().devices.includes('ev3') ? 'ev3color' : 'color', b.getFieldValue('PORT'));
+  const s = sensor(isEv3() ? 'ev3color' : 'color', b.getFieldValue('PORT'));
+  const c = b.getFieldValue('COLOR');
+  if (isEv3() && c === 'NONE') return [`${s}.color() is None`, O.RELATIONAL];
   imp('pybricks.parameters', 'Color');
-  return [`${s}.color() == Color.${b.getFieldValue('COLOR')}`, O.RELATIONAL];
+  if (!isEv3() && !SPIKE_DEFAULT_COLORS.includes(c)) {
+    const used = (G.rmColors_[s] ||= new Set(SPIKE_DEFAULT_COLORS));
+    used.add(c);
+    setup('dc_' + s, `${s}.detectable_colors((${[...used].map((k) => 'Color.' + k).join(', ')}))`, true);
+  }
+  return [`${s}.color() == Color.${c}`, O.RELATIONAL];
 };
 
 def('rm_color_value', C.sensor, null, [dd('PORT', sensorPorts),
@@ -679,6 +732,7 @@ function generate_(workspace, trace, traceIds) {
   G.rmImports_ = new Map();
   G.rmPlainImports_ = new Set();
   G.rmSetup_ = new Map();
+  G.rmColors_ = {};
   G.rmEspIo_ = new Set(workspace.getAllBlocks(false).filter((b) => ESP_IO_BLOCKS.includes(b.type) && b.isEnabled()).map((b) => b.getFieldValue('PORT')));
   hubObj();
   // 「시작」 블록이 둘 이상이면 줄기를 동시에 실행 (js/tasks.js) — 하나면 null 이고 코드는 예전 그대로

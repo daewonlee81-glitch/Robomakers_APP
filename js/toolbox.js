@@ -1,7 +1,7 @@
 // toolbox.js — 허브에 맞는 블록 꾸러미(툴박스)
-import { HUBS } from './hubs.js?v=0.3.23';
-import { C } from './blocks.js?v=0.3.23';
-import { t } from './i18n.js?v=0.3.23';
+import { HUBS } from './hubs.js?v=0.3.24';
+import { C } from './blocks.js?v=0.3.24';
+import { t } from './i18n.js?v=0.3.24';
 
 const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -26,6 +26,7 @@ export function buildToolbox(hubKey) {
     b('rm_motor_pair_run', { S1: n(50), S2: n(50) }, { P1: h.motorPorts[0], P2: h.motorPorts[1] }),
     b('rm_motor_power', { POWER: n(50) }),
     b('rm_motor_target', { SPEED: n(50), ANGLE: n(0) }),
+    b('rm_motor_accel', null, { LEVEL: '2' }),
     b('rm_motor_stop'),
     b('rm_motor_value'),
     b('rm_motor_reset'),
@@ -40,6 +41,7 @@ export function buildToolbox(hubKey) {
     b('rm_drive_drive', { SPEED: n(150), TURN: n(0) }),
     b('rm_drive_stop'),
     b('rm_drive_settings', { SPEED: n(200), TURN: n(150) }),
+    b('rm_drive_accel', null, { LEVEL: '2' }),
     b('rm_drive_value'),
     b('rm_drive_reset'),
   ]));

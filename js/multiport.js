@@ -151,4 +151,4 @@ export function installMultiPorts(Blockly, opts) {
   return FieldPorts;
 }
 
-export const MULTI_PORT_BLOCKS = ['rm_motor_setup', 'rm_motor_run', 'rm_motor_power', 'rm_motor_run_for', 'rm_motor_target', 'rm_motor_stop', 'rm_motor_reset'];
+export const MULTI_PORT_BLOCKS = ['rm_motor_setup', 'rm_motor_run', 'rm_motor_power', 'rm_motor_run_for', 'rm_motor_target', 'rm_motor_stop', 'rm_motor_reset', 'rm_motor_accel'];

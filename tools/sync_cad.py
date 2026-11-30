@@ -35,7 +35,7 @@ APP_PATCHES = [
      'r=i.map(d=>e.blockToCode(d)),o=s.map(d=>e.blockToCode(d)),a=[...e.wbPre_.values()].join(""),l=e.finish(""),c=r.concat(o);'),
     ('${i.length?"":a}await Promise.all([', '${a}await Promise.all(['),
 ]
-WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
+WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
 WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'color.slot', 'tb.object', 'tb.teach', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
 
 # 시뮬레이터에서는 다르게 안내할 문구
@@ -132,6 +132,7 @@ def main():
              .replace('/*@LIBS@*/ {}', json.dumps(libs, ensure_ascii=False))
              .replace('@VERSION@', ver)
              .replace('/*@MULTIPORT@*/', open(os.path.join(ROOT, 'js', 'multiport.js'), encoding='utf-8').read().replace('export function', 'function').replace('export const', 'const'))
+             .replace('/*@ACCEL@*/', re.search(r'^const ACCEL_DEF = `.*?`;$', open(os.path.join(ROOT, 'js', 'blocks.js'), encoding='utf-8').read(), re.S | re.M).group(0))
              .replace('/*@TASKS@*/', open(os.path.join(ROOT, 'js', 'tasks.js'), encoding='utf-8').read().replace('export function', 'function').replace('export const', 'const')))
     out = os.path.join(CAD, 'wordblock-sync.js')
     open(out, 'w', encoding='utf-8').write(js)

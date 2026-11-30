@@ -809,4 +809,12 @@ export default {
   "rule.tasksDrive": "conducción",
   "ex.multi": "A la vez: recorrer un cuadrado mientras parpadea la luz (2 bloques de inicio)",
   "vm.title": "Variables",
+  "b.rm_color_is.tip": "SPIKE: si eliges un color distinto de rojo, amarillo, verde, azul, blanco o ninguno, el sensor se configura para detectarlo también. Colores cercanos como violeta y magenta pueden confundirse según la luz; prueba antes con tus objetos reales. EV3: el sensor solo reconoce negro, azul, verde, amarillo, rojo, blanco y marrón.",
+  "b.rm_motor_accel": "aceleración del motor %1 %2",
+  "b.rm_motor_accel.tip": "Los motores suben y bajan la velocidad poco a poco, así que en movimientos cortos (p. ej. 60°) la velocidad 50 y 100 van igual de rápido. «rápida» hace que los movimientos cortos sigan la velocidad elegida; «suave» arranca y frena despacio; «normal» vuelve al ajuste inicial. Se aplica a los movimientos posteriores.",
+  "b.rm_drive_accel": "aceleración de conducción %1",
+  "b.rm_drive_accel.tip": "Define lo rápido que arrancan y frenan los avances y giros. «rápida» recorre distancias cortas antes, pero las ruedas pueden patinar o el robot tambalearse. «normal» vuelve al ajuste inicial.",
+  "o.accel.0": "suave",
+  "o.accel.1": "normal",
+  "o.accel.2": "rápida",
 };

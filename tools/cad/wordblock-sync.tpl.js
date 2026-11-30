@@ -123,6 +123,11 @@
   const mports = () => (W.hub()?.motorPorts || ['A', 'B']).map((p) => [p, p]);
   const dirs = (first) => opts('dir', first === 'CLOCKWISE' ? ['CLOCKWISE', 'COUNTERCLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
   def('rm_motor_pair_run', COL.motor, [dd('P1', mports), num('S1'), dd('P2', mports), num('S2')], 'stmt');
+  // 가속 설정 (에디터와 같음, 시뮬레이터에서는 움직임에 영향 없음)
+  /*@ACCEL@*/
+  const accelOpts = () => opts('accel', ['0', '1', '2']);
+  def('rm_motor_accel', COL.motor, [dd('PORT', mports), dd('LEVEL', accelOpts)], 'stmt');
+  def('rm_drive_accel', '#FF4CCD', [dd('LEVEL', accelOpts)], 'stmt');
   def('rm_motor_pair_setup', COL.motor, [dd('P1', mports), dd('D1', () => dirs('COUNTERCLOCKWISE')), dd('P2', mports), dd('D2', () => dirs('CLOCKWISE'))], 'stmt');
 
   def('rm_eio_dout', COL.esp, [dd('PORT', ports), pinIn, dd('ON', () => opts('onoff', ['1', '0']))], 'stmt');
@@ -186,6 +191,28 @@
       PY.rmSetup_.set('husky_' + p, `husky_${p} = HuskyLens(Port.${p})`);
       return [`husky_${p}.of_id(${pv(b, 'ID', '1')}, ${b.getFieldValue('WHAT')})`, F];
     };
+    // 컬러센서 색 (에디터 js/blocks.js 와 같게): EV3 「없음」은 None, SPIKE 는 기본 목록 밖의 색을 detectable_colors 에 더함
+    {
+      // 캐드 app.js 가 나중에 rm_color_is 를 다시 정해도 이 고침이 씌워지도록 (getter/setter)
+      let orig = g.rm_color_is;
+      const DEF = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE', 'NONE'];
+      const sets = new WeakMap();
+      const wrapped = function (b, gen) {
+        const r = orig.call(this, b, gen);
+        const m = Array.isArray(r) && /^(\w+)\.color\(\) == Color\.(\w+)$/.exec(r[0]);
+        if (!m) return r;
+        const [, sv, c] = m;
+        if (hubKey() === 'ev3') return c === 'NONE' ? [`${sv}.color() is None`, r[1]] : r;
+        if (DEF.includes(c) || !PY.rmSetup_) return r;
+        let all = sets.get(PY.rmSetup_);
+        if (!all) sets.set(PY.rmSetup_, (all = {}));
+        const used = (all[sv] ||= new Set(DEF));
+        used.add(c);
+        PY.rmSetup_.set('dc_' + sv, `${sv}.detectable_colors((${[...used].map((k) => 'Color.' + k).join(', ')}))`);
+        return r;
+      };
+      Object.defineProperty(g, 'rm_color_is', { configurable: true, enumerable: true, get: () => (orig ? wrapped : undefined), set: (v) => { orig = v; } });
+    }
     // Pybricks 모듈 이름은 umath · urandom, log10 없음 (에디터 js/blocks.js 와 같게)
     for (const k of Object.keys(g).filter((k) => /^math_/.test(k) && typeof g[k] === 'function')) {
       const orig = g[k];
@@ -206,6 +233,17 @@
     };
     g.rm_motor_pair_run = pairGen(PY, 'rm_motor_run');
     g.rm_motor_pair_setup = pairGen(PY, 'rm_motor_setup');
+    // 장치 설정은 캐드의 기존 생성기에 맡김 (reset 블록 코드에서 변수 이름만 가져옴)
+    g.rm_motor_accel = function (b) {
+      PY.definitions_.rm_accel = ACCEL_DEF;
+      const m = String(PY.forBlock.rm_motor_reset.call(this, b, PY)).split('.')[0].trim();
+      return `_rm_accel(${m}, ${b.getFieldValue('LEVEL')})\n`;
+    };
+    g.rm_drive_accel = function (b) {
+      PY.definitions_.rm_accel = ACCEL_DEF;
+      const d = String(PY.forBlock.rm_drive_reset.call(this, b, PY)).split('.')[0].trim();
+      return `_rm_daccel(${d}, ${b.getFieldValue('LEVEL')})\n`;
+    };
     g.rm_ai_obj_seen = (b) => [`${aicam()}.object_seen(${b.getFieldValue('OBJ')})`, F];
     g.rm_ai_obj_value = (b) => [`${aicam()}.object_value(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
     g.rm_ai_teach_is = (b) => [`${aicam()}.taught_is(${b.getFieldValue('N')})`, F];
@@ -284,6 +322,8 @@
       g.rm_motor_pair_setup = (b) => ['1', '2'].map((i) => `await api.wbMotorDir(${JSON.stringify(b.getFieldValue('P' + i))}, ${JSON.stringify(b.getFieldValue('D' + i))});\n`).join('');
     }
     g.rm_husky_of_id = (b) => (jv(b, 'ID'), [`api.wbNoDev('husky', -1)`, F]);
+    g.rm_motor_accel = () => '';
+    g.rm_drive_accel = () => '';
     g.rm_ai_obj_seen = (b) => [`${X}.objSeen(${b.getFieldValue('OBJ')})`, F];
     g.rm_ai_obj_value = (b) => [`${X}.objValue(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
     g.rm_ai_teach_is = (b) => [`(${X}.get('T', 0, 0) === ${b.getFieldValue('N')})`, JO.EQUALITY];
@@ -344,6 +384,10 @@
           const ms = items.findIndex((x) => x.type === 'rm_motor_setup');
           items.splice(ms + 1, 0, blk('rm_motor_pair_setup', null, { P1: mp[0], P2: mp[1] }));
         }
+        const mt = items.findIndex((x) => x.type === 'rm_motor_target');
+        if (mt >= 0 && !items.some((x) => x.type === 'rm_motor_accel')) items.splice(mt + 1, 0, blk('rm_motor_accel', null, { LEVEL: '2' }));
+        const dsI = items.findIndex((x) => x.type === 'rm_drive_settings');
+        if (dsI >= 0 && !items.some((x) => x.type === 'rm_drive_accel')) items.splice(dsI + 1, 0, blk('rm_drive_accel', null, { LEVEL: '2' }));
         const hv = items.findIndex((x) => x.type === 'rm_husky_value');
         if (hv >= 0 && !items.some((x) => x.type === 'rm_husky_of_id')) items.splice(hv + 1, 0, blk('rm_husky_of_id', { ID: n(1) }));
         const at = items.findIndex((x) => x.type === 'rm_ai_pose_value');

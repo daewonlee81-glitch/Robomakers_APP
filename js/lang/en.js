@@ -808,4 +808,12 @@ export default {
   "rule.tasksDrive": "driving",
   "ex.multi": "At the same time: drive a square while blinking the light (2 start blocks)",
   "vm.title": "Variables",
+  "b.rm_color_is.tip": "SPIKE: if you pick a color other than red, yellow, green, blue, white or none, the sensor is set up to detect it too. Close colors such as violet and magenta can swap under different lighting, so test with your real objects first. EV3: the sensor only knows black, blue, green, yellow, red, white and brown.",
+  "b.rm_motor_accel": "motor %1 acceleration %2",
+  "b.rm_motor_accel.tip": "Motors ramp their speed up and down, so in short moves (e.g. 60°) speed 50 and 100 move equally fast. “fast” makes short moves follow the speed you set; “smooth” starts and stops gently; “normal” restores the original setting. Applies to motor commands after this block.",
+  "b.rm_drive_accel": "driving acceleration %1",
+  "b.rm_drive_accel.tip": "Sets how quickly straight moves and turns start and stop. “fast” covers short distances quickly but wheels may slip or the robot may wobble. “normal” restores the original setting.",
+  "o.accel.0": "smooth",
+  "o.accel.1": "normal",
+  "o.accel.2": "fast",
 };
