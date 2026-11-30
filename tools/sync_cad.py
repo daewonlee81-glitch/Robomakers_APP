@@ -21,7 +21,7 @@ LIBS = ['rm_aicam', 'rm_esp32', 'rm_husky', 'rm_link', 'rm_pad', 'rm_tasks', 'rm
 
 # 캐드 app.js(묶인 파일)에 직접 넣는 작은 고침 — (찾을 글, 바꿀 글). 이미 바뀌어 있으면 건너뜁니다.
 #   「시작」 블록 여러 개 동시 실행: 파이썬은 window.__wbTasks(js/tasks.js) 에 맡기고, 시뮬레이터는 시작 블록마다 따로 실행
-APP_VER = 't1'
+APP_VER = 't2'
 APP_PATCHES = [
     ('e.rmX_=[],e.wbHubObj();let t="",i=!1,s=new Set',
      'e.rmX_=[],e.wbHubObj();let WT=window.__wbTasks?window.__wbTasks(e,n):null,t="",i=!1,s=new Set'),
@@ -34,6 +34,15 @@ APP_PATCHES = [
     ('r=i.map(d=>e.blockToCode(d)).join(""),o=s.map(d=>e.blockToCode(d)),a=[...e.wbPre_.values()].join(""),l=e.finish(""),c=(i.length?[a+r]:[]).concat(o);',
      'r=i.map(d=>e.blockToCode(d)),o=s.map(d=>e.blockToCode(d)),a=[...e.wbPre_.values()].join(""),l=e.finish(""),c=r.concat(o);'),
     ('${i.length?"":a}await Promise.all([', '${a}await Promise.all(['),
+    # 가속도: 모터 속도가 순간이 아니라 가속도(기본 2000°/s², 「모터 가속」 블록으로 바꿈)로 오르내림.
+    #   목표 각도 앞에서는 미리 줄이고, 멈추기(stop)는 그 가속도로 미끄러지며 섬 → 「빨리 멈추면 밀려서 더 간다」
+    #   (간단 모드 Jx · 물리 모드 h2 둘 다)
+    ('function Jx(n,e){let t=n.cmd;if(!t){n.vel=0;return}let i=t.vel*e;if(t.target!=null){let s=t.target-n.pos;if(Math.abs(i)>=Math.abs(s)){n.pos=t.target,n.cmd=null,t.res(),n.vel=0;return}}if(t.until!=null&&vt>=t.until){n.cmd=null,t.res(),n.vel=0;return}n.pos+=i,n.vel=t.vel}',
+     'function Jx(n,e){let t=n.cmd,A=n.acc||2e3,v=n.vel||0;if(!t){if(!v)return;let w=Math.max(0,Math.abs(v)-A*e)*Math.sign(v);n.pos+=(v+w)/2*e,n.vel=w;return}if(t.until!=null&&vt>=t.until){n.cmd=null,t.res(),n.vel=0;return}let g=t.vel;if(t.target!=null){let s=t.target-n.pos;g=Math.sign(s)*Math.min(Math.abs(g),Math.max(60,Math.sqrt(2*A*Math.abs(s))))}let w=v+Math.max(-A*e,Math.min(A*e,g-v)),i=w*e;if(t.target!=null){let s=t.target-n.pos;if(Math.abs(s)<.5||Math.sign(i)===Math.sign(s)&&Math.abs(i)>=Math.abs(s)){n.pos=t.target,n.cmd=null,t.res(),n.vel=0;return}}n.pos+=i,n.vel=w}'),
+    ('let a=Mt(o.port),l=a.cmd;o.sp==null&&(o.sp=a.pos);let c=0;if(l){if(c=l.vel,l.target!=null){let p=Math.abs(l.target-o.sp);c=Math.sign(c)*Math.min(Math.abs(c),Math.max(60,Math.sqrt(2*3e3*p)))}o.sp+=c*n,l.target!=null&&Math.sign(l.target-o.sp)!==Math.sign(c)&&(o.sp=l.target,c=0)}',
+     'let a=Mt(o.port),l=a.cmd;o.sp==null&&(o.sp=a.pos);let A=a.acc||2e3,c=0;if(l&&(c=l.vel,l.target!=null)){let p=Math.abs(l.target-o.sp);c=Math.sign(c)*Math.min(Math.abs(c),Math.max(60,Math.sqrt(2*A*p)))}l&&l.until==null&&l.target==null&&o.cmdRef!==l&&(o.cv=o.cv||0);o.cv=(o.cv||0)+Math.max(-A*n,Math.min(A*n,c-(o.cv||0)));c=o.cv;o.sp+=c*n;l&&l.target!=null&&Math.sign(l.target-o.sp)!==Math.sign(l.vel)&&(o.sp=l.target,c=0,o.cv=0);'),
+    ('async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},',
+     'async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},wbAccel(n,k){ge(),Mt(n).acc=2e3*[.34,1,5][k|0]},wbDbAccel(k){ge();let e=sr();Mt(e.L).acc=Mt(e.R).acc=2e3*[.34,1,5][k|0]},'),
 ]
 WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
 WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'color.slot', 'tb.object', 'tb.teach', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
