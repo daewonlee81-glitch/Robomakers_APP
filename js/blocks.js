@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.26';
-import { t, cocoLabel } from './i18n.js?v=0.3.26';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.26';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.26';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.26';
+import { hub } from './hubs.js?v=0.3.27';
+import { t, cocoLabel } from './i18n.js?v=0.3.27';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.27';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.27';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.27';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -475,6 +475,107 @@ def('rm_wait_until', C.control, null, [{ type: 'input_value', name: 'COND', chec
     return r;
   };
 }
+// ───────────────────────── 리스트 (스크래치처럼 번호는 1부터) ─────────────────────────
+// 리스트는 보통 변수에 담습니다. 변수에 아직 리스트가 없으면(처음 값 None·숫자 등) 빈 리스트로 보고 시작하므로
+// 「빈 리스트로 만들기」를 빼먹어도 멈추지 않습니다. 없는 번호를 읽으면 0, 바꾸기·지우기는 아무 일도 안 함.
+const C_LIST = '#FF661A';
+const LIST_DEF = `def _rl(l):
+    return l if isinstance(l, list) else []
+def _rlget(l, i):
+    l = _rl(l)
+    i = int(i)
+    return l[i - 1] if 1 <= i <= len(l) else 0
+def _rlset(l, i, x):
+    l = _rl(l)
+    i = int(i)
+    if 1 <= i <= len(l):
+        l[i - 1] = x
+    return l
+def _rlins(l, i, x):
+    l = _rl(l)
+    l.insert(max(0, min(len(l), int(i) - 1)), x)
+    return l
+def _rldel(l, i):
+    l = _rl(l)
+    i = int(i)
+    if 1 <= i <= len(l):
+        l.pop(i - 1)
+    return l
+def _rlpos(l, x):
+    l = _rl(l)
+    return l.index(x) + 1 if x in l else 0
+def _rlstat(l, k):
+    l = [v for v in _rl(l) if isinstance(v, (int, float))]
+    if not l:
+        return 0
+    if k == 0:
+        return sum(l)
+    if k == 1:
+        return sum(l) / len(l)
+    return max(l) if k == 2 else min(l)
+def _rlparse(s):
+    out = []
+    for w in str(s).split(','):
+        w = w.strip()
+        if not w:
+            continue
+        try:
+            out.append(int(w))
+        except ValueError:
+            try:
+                out.append(float(w))
+            except ValueError:
+                out.append(w)
+    return out`;
+const listVar = () => ({ type: 'field_variable', name: 'VAR', variable: t('list.name') });
+const lv = (b) => {
+  G.definitions_['rm_list'] = LIST_DEF;
+  return G.getVariableName(b.getFieldValue('VAR'));
+};
+const lval = (b, name, dflt = '0') => G.valueToCode(b, name, O.NONE) || dflt;
+def('rm_list_clear', C_LIST, null, [listVar()], 'stmt');
+G.forBlock['rm_list_clear'] = (b) => `${lv(b)} = []\n`;
+def('rm_list_setall', C_LIST, null, [listVar(), { type: 'input_value', name: 'TEXT' }], 'stmt');
+G.forBlock['rm_list_setall'] = (b) => {
+  const v = lv(b);
+  const tb = b.getInputTargetBlock('TEXT');
+  // 글자 칸에 바로 쓴 「1, 2, 3」은 코드를 만들 때 리스트로 바꾸고, 다른 블록이면 실행할 때 나눕니다
+  if (tb && tb.type === 'text') {
+    const items = String(tb.getFieldValue('TEXT')).split(',').map((w) => w.trim()).filter((w) => w !== '');
+    return `${v} = [${items.map((w) => (/^-?\d+(\.\d+)?$/.test(w) ? String(Number(w)) : JSON.stringify(w))).join(', ')}]\n`;
+  }
+  return `${v} = _rlparse(${lval(b, 'TEXT', "''")})\n`;
+};
+def('rm_list_add', C_LIST, null, [{ type: 'input_value', name: 'X' }, listVar()], 'stmt');
+G.forBlock['rm_list_add'] = (b) => {
+  const v = lv(b);
+  return `${v} = _rl(${v})\n${v}.append(${lval(b, 'X')})\n`;
+};
+def('rm_list_insert', C_LIST, null, [listVar(), num('I'), { type: 'input_value', name: 'X' }], 'stmt');
+G.forBlock['rm_list_insert'] = (b) => { const v = lv(b); return `${v} = _rlins(${v}, ${lval(b, 'I', '1')}, ${lval(b, 'X')})\n`; };
+def('rm_list_set', C_LIST, null, [listVar(), num('I'), { type: 'input_value', name: 'X' }], 'stmt');
+G.forBlock['rm_list_set'] = (b) => { const v = lv(b); return `${v} = _rlset(${v}, ${lval(b, 'I', '1')}, ${lval(b, 'X')})\n`; };
+def('rm_list_delete', C_LIST, null, [listVar(), num('I')], 'stmt');
+G.forBlock['rm_list_delete'] = (b) => { const v = lv(b); return `${v} = _rldel(${v}, ${lval(b, 'I', '1')})\n`; };
+def('rm_list_get', C_LIST, null, [listVar(), num('I')], 'any');
+G.forBlock['rm_list_get'] = (b) => [`_rlget(${lv(b)}, ${lval(b, 'I', '1')})`, O.FUNCTION_CALL];
+def('rm_list_length', C_LIST, null, [listVar()], 'num');
+G.forBlock['rm_list_length'] = (b) => [`len(_rl(${lv(b)}))`, O.FUNCTION_CALL];
+def('rm_list_contains', C_LIST, null, [listVar(), { type: 'input_value', name: 'X' }], 'bool');
+G.forBlock['rm_list_contains'] = (b) => [`(${lval(b, 'X')} in _rl(${lv(b)}))`, O.RELATIONAL];
+def('rm_list_index', C_LIST, null, [listVar(), { type: 'input_value', name: 'X' }], 'num');
+G.forBlock['rm_list_index'] = (b) => [`_rlpos(${lv(b)}, ${lval(b, 'X')})`, O.FUNCTION_CALL];
+def('rm_list_stat', C_LIST, null, [listVar(), dd('K', () => opts('liststat', ['0', '1', '2', '3']))], 'num');
+G.forBlock['rm_list_stat'] = (b) => [`_rlstat(${lv(b)}, ${b.getFieldValue('K')})`, O.FUNCTION_CALL];
+def('rm_list_foreach', C_LIST, null, [{ type: 'field_variable', name: 'ITEM', variable: t('list.item') }, listVar(), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], 'stmt', { inputsInline: false });
+G.forBlock['rm_list_foreach'] = (b) => {
+  const v = lv(b);
+  const it = G.getVariableName(b.getFieldValue('ITEM'));
+  let body = G.statementToCode(b, 'DO');
+  body = G.addLoopTrap(body, b) || G.INDENT + 'pass\n';
+  return `for ${it} in list(_rl(${v})):\n${body}`;
+};
+
 G.forBlock['math_change'] = (b) => {
   const d = G.valueToCode(b, 'DELTA', O.ADDITIVE) || '0';
   const v = G.getVariableName(b.getFieldValue('VAR'));
@@ -730,6 +831,8 @@ def _cname(c):
     _vm = m
     i = 0
     for x in (${watch.map((w) => w.py).join(', ')},):
+        if isinstance(x, list):
+            x = "[%d] %s" % (len(x), str(x)[1:-1])
         if x != _vl[i] or type(x) != type(_vl[i]):
             _vl[i] = x
             print("@VR:%d:%s" % (i, str(x)[:40]))

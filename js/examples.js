@@ -1,6 +1,6 @@
 // examples.js — 예제 프로그램 (Blockly 직렬화 형식으로 조립)
 
-import { t } from './i18n.js?v=0.3.26';
+import { t } from './i18n.js?v=0.3.27';
 
 const N = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -344,6 +344,31 @@ EXAMPLES.escolor = {
         B('rm_wait', {}, { SEC: N(0.1) }),
       ]),
     ]));
+  },
+};
+EXAMPLES.listavg = {
+  // 리스트: 반사광을 10번 모아 평균·최대·최소 (리스트 블록 처음 써 보기)
+  title: () => t('ex.listavg'),
+  hubs: ['prime', 'essential', 'ev3'],
+  build: (h) => {
+    const P = h.sensorPorts[h.sensorPorts.length > 2 ? 2 : 0];
+    const L = { VAR: { id: 'v_list' } };
+    const show = (label, k) => B('rm_print', {}, { TEXT: V({ type: 'text_join', extraState: { itemCount: 2 },
+      inputs: { ADD0: T(label + ' '), ADD1: V(B('rm_list_stat', { ...L, K: k })) } }) });
+    return {
+      ...ws(start([
+        B('rm_list_clear', L),
+        { type: 'controls_repeat_ext', inputs: { TIMES: N(10), DO: DO([
+          B('rm_list_add', L, { X: V(B('rm_color_value', { PORT: P, WHAT: 'reflection' })) }),
+          B('rm_wait', {}, { SEC: N(0.2) }),
+        ]) } },
+        B('rm_print', {}, { TEXT: V({ type: 'variables_get', fields: { VAR: { id: 'v_list' } } }) }),
+        show(t('ex.listavg.avg'), '1'),
+        show(t('ex.listavg.max'), '2'),
+        show(t('ex.listavg.min'), '3'),
+      ])),
+      variables: [{ name: t('list.name'), id: 'v_list' }],
+    };
   },
 };
 EXAMPLES.clearn = {

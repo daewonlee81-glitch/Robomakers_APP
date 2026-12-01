@@ -93,6 +93,12 @@
           j.nextStatement = null;
         } else if (shape === 'num') j.output = 'Number';
         else if (shape === 'bool') j.output = 'Boolean';
+        else if (shape === 'any') j.output = null;
+        else if (shape === 'loop') {
+          j.previousStatement = null;
+          j.nextStatement = null;
+          j.inputsInline = false;
+        }
         this.jsonInit(j);
       },
     };
@@ -123,6 +129,42 @@
   const mports = () => (W.hub()?.motorPorts || ['A', 'B']).map((p) => [p, p]);
   const dirs = (first) => opts('dir', first === 'CLOCKWISE' ? ['CLOCKWISE', 'COUNTERCLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
   def('rm_motor_pair_run', COL.motor, [dd('P1', mports), num('S1'), dd('P2', mports), num('S2')], 'stmt');
+  // 리스트 (에디터 js/blocks.js 와 같음 · 번호는 1부터, 변수에 담음)
+  /*@LIST@*/
+  {
+    const C = '#FF661A';
+    const lvar = () => ({ type: 'field_variable', name: 'VAR', variable: t('list.name') });
+    const vin = (name) => ({ type: 'input_value', name });
+    def('rm_list_clear', C, [lvar()], 'stmt');
+    def('rm_list_setall', C, [lvar(), vin('TEXT')], 'stmt');
+    def('rm_list_add', C, [vin('X'), lvar()], 'stmt');
+    def('rm_list_insert', C, [lvar(), num('I'), vin('X')], 'stmt');
+    def('rm_list_set', C, [lvar(), num('I'), vin('X')], 'stmt');
+    def('rm_list_delete', C, [lvar(), num('I')], 'stmt');
+    def('rm_list_get', C, [lvar(), num('I')], 'any');
+    def('rm_list_length', C, [lvar()], 'num');
+    def('rm_list_contains', C, [lvar(), vin('X')], 'bool');
+    def('rm_list_index', C, [lvar(), vin('X')], 'num');
+    def('rm_list_stat', C, [lvar(), dd('K', () => opts('liststat', ['0', '1', '2', '3']))], 'num');
+    def('rm_list_foreach', C, [{ type: 'field_variable', name: 'ITEM', variable: t('list.item') }, lvar(), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], 'loop');
+  }
+  // 시뮬레이터에서 쓰는 리스트 도우미 (파이썬 _rl… 과 같은 규칙)
+  window.__wbL = {
+    rl: (l) => (Array.isArray(l) ? l : []),
+    get(l, i) { l = this.rl(l); i = Math.trunc(i); return i >= 1 && i <= l.length ? l[i - 1] : 0; },
+    set(l, i, x) { l = this.rl(l); i = Math.trunc(i); if (i >= 1 && i <= l.length) l[i - 1] = x; return l; },
+    ins(l, i, x) { l = this.rl(l); l.splice(Math.max(0, Math.min(l.length, Math.trunc(i) - 1)), 0, x); return l; },
+    del(l, i) { l = this.rl(l); i = Math.trunc(i); if (i >= 1 && i <= l.length) l.splice(i - 1, 1); return l; },
+    pos(l, x) { return this.rl(l).indexOf(x) + 1; },
+    stat(l, k) {
+      const a = this.rl(l).filter((v) => typeof v === 'number');
+      if (!a.length) return 0;
+      const s = a.reduce((p, v) => p + v, 0);
+      return [s, s / a.length, Math.max(...a), Math.min(...a)][k];
+    },
+    parse: (s) => String(s).split(',').map((w) => w.trim()).filter((w) => w !== '').map((w) => (/^-?\d+(\.\d+)?$/.test(w) ? Number(w) : w)),
+  };
+
   // 컬러센서 색 학습 (에디터 hublib/rm_colorlearn.py · 시뮬레이터는 바닥 색 이름을 기억)
   const sports = () => (W.hub()?.sensorPorts || ['A', 'B']).map((p) => [p, p]);
   const learnN = () => ['1', '2', '3', '4', '5', '6'].map((n) => [t('o.learn', n), n]);
@@ -255,6 +297,34 @@
     g.rm_motor_pair_run = pairGen(PY, 'rm_motor_run');
     g.rm_motor_pair_setup = pairGen(PY, 'rm_motor_setup');
     // 장치 설정은 캐드의 기존 생성기에 맡김 (reset 블록 코드에서 변수 이름만 가져옴)
+    // 리스트 (에디터와 같은 파이썬)
+    {
+      const lv = (b) => { PY.definitions_.rm_list = LIST_DEF; return PY.getVariableName(b.getFieldValue('VAR')); };
+      const val = (b, n, d = '0') => PY.valueToCode(b, n, 99) || d;
+      g.rm_list_clear = (b) => `${lv(b)} = []\n`;
+      g.rm_list_setall = (b) => {
+        const v = lv(b), tb = b.getInputTargetBlock('TEXT');
+        if (tb && tb.type === 'text') {
+          const items = String(tb.getFieldValue('TEXT')).split(',').map((w) => w.trim()).filter((w) => w !== '');
+          return `${v} = [${items.map((w) => (/^-?\d+(\.\d+)?$/.test(w) ? String(Number(w)) : JSON.stringify(w))).join(', ')}]\n`;
+        }
+        return `${v} = _rlparse(${val(b, 'TEXT', "''")})\n`;
+      };
+      g.rm_list_add = (b) => { const v = lv(b); return `${v} = _rl(${v})\n${v}.append(${val(b, 'X')})\n`; };
+      g.rm_list_insert = (b) => { const v = lv(b); return `${v} = _rlins(${v}, ${val(b, 'I', '1')}, ${val(b, 'X')})\n`; };
+      g.rm_list_set = (b) => { const v = lv(b); return `${v} = _rlset(${v}, ${val(b, 'I', '1')}, ${val(b, 'X')})\n`; };
+      g.rm_list_delete = (b) => { const v = lv(b); return `${v} = _rldel(${v}, ${val(b, 'I', '1')})\n`; };
+      g.rm_list_get = (b) => [`_rlget(${lv(b)}, ${val(b, 'I', '1')})`, 0];
+      g.rm_list_length = (b) => [`len(_rl(${lv(b)}))`, 0];
+      g.rm_list_contains = (b) => [`(${val(b, 'X')} in _rl(${lv(b)}))`, 0];
+      g.rm_list_index = (b) => [`_rlpos(${lv(b)}, ${val(b, 'X')})`, 0];
+      g.rm_list_stat = (b) => [`_rlstat(${lv(b)}, ${b.getFieldValue('K')})`, 0];
+      g.rm_list_foreach = (b) => {
+        const v = lv(b), it = PY.getVariableName(b.getFieldValue('ITEM'));
+        const body = PY.addLoopTrap(PY.statementToCode(b, 'DO'), b) || PY.INDENT + 'pass\n';
+        return `for ${it} in list(_rl(${v})):\n${body}`;
+      };
+    }
     const learner = function (b) {
       const p = b.getFieldValue('PORT');
       const ev3 = hubKey() === 'ev3';
@@ -355,6 +425,26 @@
     }
     g.rm_husky_of_id = (b) => (jv(b, 'ID'), [`api.wbNoDev('husky', -1)`, F]);
     g.rm_motor_accel = (b) => `await api.wbAccel(${JSON.stringify(b.getFieldValue('PORT'))}, ${b.getFieldValue('LEVEL')});\n`;
+    {
+      const L = 'window.__wbL';
+      const lv = (b) => JG.getVariableName(b.getFieldValue('VAR'));
+      g.rm_list_clear = (b) => `${lv(b)} = [];\n`;
+      g.rm_list_setall = (b) => `${lv(b)} = ${L}.parse(${jv(b, 'TEXT', "''")});\n`;
+      g.rm_list_add = (b) => { const v = lv(b); return `${v} = ${L}.rl(${v}); ${v}.push(${jv(b, 'X')});\n`; };
+      g.rm_list_insert = (b) => { const v = lv(b); return `${v} = ${L}.ins(${v}, ${jv(b, 'I', '1')}, ${jv(b, 'X')});\n`; };
+      g.rm_list_set = (b) => { const v = lv(b); return `${v} = ${L}.set(${v}, ${jv(b, 'I', '1')}, ${jv(b, 'X')});\n`; };
+      g.rm_list_delete = (b) => { const v = lv(b); return `${v} = ${L}.del(${v}, ${jv(b, 'I', '1')});\n`; };
+      g.rm_list_get = (b) => [`${L}.get(${lv(b)}, ${jv(b, 'I', '1')})`, F];
+      g.rm_list_length = (b) => [`${L}.rl(${lv(b)}).length`, JO.MEMBER];
+      g.rm_list_contains = (b) => [`${L}.rl(${lv(b)}).includes(${jv(b, 'X')})`, F];
+      g.rm_list_index = (b) => [`${L}.pos(${lv(b)}, ${jv(b, 'X')})`, F];
+      g.rm_list_stat = (b) => [`${L}.stat(${lv(b)}, ${b.getFieldValue('K')})`, F];
+      g.rm_list_foreach = (b) => {
+        const v = lv(b), it = JG.getVariableName(b.getFieldValue('ITEM'));
+        const body = JG.addLoopTrap(JG.statementToCode(b, 'DO'), b);
+        return `for (${it} of [...${L}.rl(${v})]) {\n${body}}\n`;
+      };
+    }
     g.rm_color_learn = (b) => `await window.__wbCL.learn(api, ${JSON.stringify(b.getFieldValue('PORT'))}, ${b.getFieldValue('N')});\n`;
     g.rm_color_learned_is = (b) => [`((await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))})) === ${b.getFieldValue('N')})`, JO.EQUALITY];
     g.rm_color_learned = (b) => [`(await window.__wbCL.nearest(api, ${JSON.stringify(b.getFieldValue('PORT'))}))`, F];
@@ -459,6 +549,17 @@
             label(t('tb.esoled')), blk('rm_es_oled_text', { ROW: n(1), TEXT: { shadow: { type: 'text', fields: { TEXT: 'Hello' } } } }), blk('rm_es_oled_clear'),
             label(t('tb.essetup')), blk('rm_es_setup', { SDA: n(5), SCL: n(4) }));
         }
+      }
+      const cats = tb.contents || [];
+      const vi = cats.findIndex((c) => c.custom === 'VARIABLE');
+      if (vi >= 0 && !cats.some((c) => c.rmList)) {
+        const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
+        cats.splice(vi + 1, 0, { kind: 'category', rmList: true, name: t('cat.list'), colour: '#FF661A', contents: [
+          blk('rm_list_clear'), blk('rm_list_setall', { TEXT: T('1, 2, 3') }), blk('rm_list_add', { X: n(10) }),
+          blk('rm_list_insert', { I: n(1), X: n(10) }), blk('rm_list_set', { I: n(1), X: n(10) }), blk('rm_list_delete', { I: n(1) }),
+          blk('rm_list_get', { I: n(1) }), blk('rm_list_length'), blk('rm_list_contains', { X: n(10) }), blk('rm_list_index', { X: n(10) }),
+          blk('rm_list_stat'), blk('rm_list_foreach'),
+        ] });
       }
     } catch (e) {
       console.warn('wordblock-sync toolbox', e);

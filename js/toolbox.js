@@ -1,7 +1,7 @@
 // toolbox.js — 허브에 맞는 블록 꾸러미(툴박스)
-import { HUBS } from './hubs.js?v=0.3.26';
-import { C } from './blocks.js?v=0.3.26';
-import { t } from './i18n.js?v=0.3.26';
+import { HUBS } from './hubs.js?v=0.3.27';
+import { C } from './blocks.js?v=0.3.27';
+import { t } from './i18n.js?v=0.3.27';
 
 const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -106,6 +106,22 @@ export function buildToolbox(hubKey) {
   ]));
 
   cats.push({ kind: 'category', name: t('cat.var'), colour: '#FF8C1A', custom: 'VARIABLE' });
+  // 리스트 (번호는 1부터 · 변수에 담음)
+  const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
+  cats.push(cat(t('cat.list'), '#FF661A', [
+    b('rm_list_clear'),
+    b('rm_list_setall', { TEXT: T('1, 2, 3') }),
+    b('rm_list_add', { X: n(10) }),
+    b('rm_list_insert', { I: n(1), X: n(10) }),
+    b('rm_list_set', { I: n(1), X: n(10) }),
+    b('rm_list_delete', { I: n(1) }),
+    b('rm_list_get', { I: n(1) }),
+    b('rm_list_length'),
+    b('rm_list_contains', { X: n(10) }),
+    b('rm_list_index', { X: n(10) }),
+    b('rm_list_stat'),
+    b('rm_list_foreach'),
+  ]));
   cats.push({ kind: 'category', name: t('cat.proc'), colour: '#FF6680', custom: 'PROCEDURE' });
 
   cats.push({ kind: 'sep' });
