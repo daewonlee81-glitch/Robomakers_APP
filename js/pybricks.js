@@ -2,7 +2,7 @@
 // 프로토콜 출처: github.com/pybricks/pybricks-code (MIT), Pybricks Profile v1.2 ~ v1.5
 
 /* global MpyCross */
-import { t } from './i18n.js?v=0.3.27';
+import { t } from './i18n.js?v=0.3.28';
 
 export const PYBRICKS_SERVICE = 'c5f50001-8280-46da-89f4-6d8051e4aeef';
 const PYBRICKS_CMD_EVENT = 'c5f50002-8280-46da-89f4-6d8051e4aeef';
@@ -36,7 +36,7 @@ function verGte(v, want) {
 
 // ───────────────────────── 컴파일러 ─────────────────────────
 
-let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.27', import.meta.url).href;
+let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.28', import.meta.url).href;
 
 /** 파이썬 소스 하나를 .mpy 로 컴파일 */
 export function compileMpy(fileName, source) {
@@ -176,7 +176,7 @@ class BleTransport {
 
 class UsbTransport {
   constructor() {
-    this.kind = 'usb';
+    this.kind = 'usbold';
     this.dev = null;
     this.onEvent = () => {};
     this.onDisconnect = () => {};
@@ -291,6 +291,196 @@ class UsbTransport {
   }
 }
 
+// USB 시리얼 (Pybricks 펌웨어 v4.1 부터: USB CDC · EV3 와 SPIKE 의 USB 연결)
+//   lib/pbio/src/serial.c — 메시지 = [종류][내용] 을 COBS(SPIKE Prime 변형)로 감싸고 0x02 로 끝냄
+//   보냄: 1 구독 [1] · 2 명령 [태그, 명령…] · 3 읽기 [서비스, 번호 lo, hi]
+//   받음: 1 명령 응답 [태그, 결과 u32] · 2 이벤트 (블루투스 알림과 같음) · 3 읽기 응답 [서비스, 번호 lo, hi, 값…]
+// COBS 는 펌웨어 lib/pbio/src/cobs.c 를 그대로 옮김 (C 코드와 1560가지 입력으로 비교해 같음)
+const DELIM = 0x02, DELIM_HI = 0x01, XOR = 0x03, MAXD = 0x02, OFF = 2, BLOCK = 84, NODELIM = 0xff;
+function cobsEncode(prefix, src) {
+  const dst = new Uint8Array(src.length + 1 + Math.floor((src.length + 1) / BLOCK) + 2);
+  let w = 0, code = w++, block = 1;
+  dst[code] = NODELIM;
+  for (let r = 0; r < src.length + 1; r++) {
+    const byte = r === 0 ? prefix : src[r - 1];
+    if (byte > MAXD) { dst[w++] = byte; block++; }
+    if (byte <= MAXD || block > BLOCK) {
+      if (byte <= MAXD) dst[code] = (byte * BLOCK + block + OFF) & 0xff;
+      code = w++; dst[code] = NODELIM; block = 1;
+    }
+  }
+  dst[code] = block + OFF;
+  for (let i = 0; i < w; i++) dst[i] ^= XOR;
+  dst[w++] = DELIM;
+  return dst.slice(0, w);
+}
+/** 구분 바이트(0x02)를 뺀 한 프레임 → { prefix, data } (잘못된 프레임은 null) */
+function cobsDecode(src) {
+  let r = 0;
+  if (src.length && src[0] === DELIM_HI) r++;
+  if (r >= src.length) return null;
+  const out = [];
+  const unesc = (c) => {
+    if (c === NODELIM) return [false, 0, BLOCK + 1];
+    const o = c - OFF; let v = Math.floor(o / BLOCK), b = o % BLOCK;
+    if (b === 0) { b = BLOCK; v -= 1; }
+    return [true, v, b];
+  };
+  let [has, val, block] = unesc(src[r++] ^ XOR);
+  while (r < src.length) {
+    const byte = src[r++] ^ XOR;
+    if (--block > 0) { out.push(byte); continue; }
+    if (has) out.push(val);
+    [has, val, block] = unesc(byte);
+  }
+  if (!out.length) return null;
+  return { prefix: out[0], data: Uint8Array.from(out.slice(1)) };
+}
+
+const SER_SUBSCRIBE = 1, SER_COMMAND = 2, SER_READ = 3;
+const SER_IN_RESPONSE = 1, SER_IN_EVENT = 2, SER_IN_READ_REPLY = 3;
+const SER_GATT = 1, SER_PYBRICKS = 2;
+export const LEGO_USB_VID = 0x0694;
+export { cobsEncode, cobsDecode };
+
+class SerialTransport {
+  constructor() {
+    this.kind = 'usb';
+    this.port = null;
+    this.onEvent = () => {};
+    this.onDisconnect = () => {};
+    this._tag = 0;
+    this._cmd = null; // { tag, resolve, reject }
+    this._read = null; // { key, resolve, reject }
+    this._closed = false;
+    this._frame = [];
+  }
+
+  async connect() {
+    if (!navigator.serial) throw new Error(t('err.noSerial'));
+    this.port = await navigator.serial.requestPort({ filters: [{ usbVendorId: LEGO_USB_VID }] });
+    try {
+      await this.port.open({ baudRate: 115200, bufferSize: 4096 });
+    } catch (e) {
+      throw new Error(t('err.usbBusy'));
+    }
+    // 허브는 DTR 이 켜지면 「앱이 포트를 열었다」고 봅니다.
+    try { await this.port.setSignals({ dataTerminalReady: true }); } catch (e) { /* 일부 드라이버는 지원 안 함 */ }
+    this._onUnplug = (e) => { if (e.target === this.port) this._lost(); };
+    navigator.serial.addEventListener('disconnect', this._onUnplug);
+    this.writer = this.port.writable.getWriter();
+    this._readLoop();
+    const read = async (svc, id) => {
+      const v = await this._request(svc, id);
+      return v;
+    };
+    const info = {};
+    info.firmware = dec.decode(await read(SER_GATT, FW_REV));
+    info.name = dec.decode(await read(SER_GATT, DEVICE_NAME)) || 'Pybricks Hub';
+    info.profile = dec.decode(await read(SER_GATT, SW_REV));
+    const caps = new DataView((await read(SER_PYBRICKS, 0x0003)).buffer);
+    if (caps.byteLength < 10) throw new Error(t('err.usbReq'));
+    info.maxWrite = caps.getUint16(0, true);
+    info.flags = caps.getUint32(2, true);
+    info.maxProgram = caps.getUint32(6, true);
+    info.slots = caps.byteLength > 10 ? caps.getUint8(10) : 0;
+    await this._sendFrame(SER_SUBSCRIBE, new Uint8Array([1]));
+    return info;
+  }
+
+  _lost() {
+    if (this._closed) return;
+    this._closed = true;
+    for (const p of [this._cmd, this._read]) p?.reject(new Error(t('err.notConnected')));
+    this._cmd = this._read = null;
+    this.onDisconnect();
+  }
+
+  async _readLoop() {
+    while (!this._closed && this.port?.readable) {
+      const reader = this.port.readable.getReader();
+      this._reader = reader;
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          for (const b of value) {
+            if (b !== 0x02) { if (this._frame.length < 4096) this._frame.push(b); continue; }
+            const msg = this._frame.length ? cobsDecode(Uint8Array.from(this._frame)) : null;
+            this._frame = [];
+            if (msg) this._handle(msg.prefix, msg.data);
+          }
+        }
+      } catch (e) {
+        /* 케이블을 뽑았거나 포트를 닫음 */
+      } finally {
+        try { reader.releaseLock(); } catch (e) { /* 무시 */ }
+      }
+      if (!this._closed) { this._lost(); return; }
+    }
+  }
+
+  _handle(type, data) {
+    if (type === SER_IN_EVENT && data.length) {
+      this.onEvent(new DataView(data.buffer, data.byteOffset, data.byteLength));
+    } else if (type === SER_IN_RESPONSE && data.length >= 5 && this._cmd && data[0] === this._cmd.tag) {
+      const p = this._cmd;
+      this._cmd = null;
+      const code = new DataView(data.buffer, data.byteOffset).getUint32(1, true);
+      code === 0 ? p.resolve() : p.reject(new Error(t('err.cmdFail', code)));
+    } else if (type === SER_IN_READ_REPLY && data.length >= 3 && this._read) {
+      const key = data[0] | (data[1] << 8) | (data[2] << 16);
+      if (key === this._read.key) {
+        const p = this._read;
+        this._read = null;
+        p.resolve(data.slice(3));
+      }
+    }
+  }
+
+  _sendFrame(type, payload) {
+    return this.writer.write(cobsEncode(type, payload));
+  }
+
+  _wait(slot, extra, ms) {
+    return new Promise((resolve, reject) => {
+      const p = { ...extra, resolve, reject };
+      this[slot] = p;
+      setTimeout(() => {
+        if (this[slot] === p) {
+          this[slot] = null;
+          reject(new Error(t('err.timeout')));
+        }
+      }, ms);
+    });
+  }
+
+  async _request(svc, id) {
+    const done = this._wait('_read', { key: svc | ((id & 0xff) << 8) | ((id >> 8) << 16) }, 2000);
+    await this._sendFrame(SER_READ, new Uint8Array([svc, id & 0xff, id >> 8]));
+    return done;
+  }
+
+  async write(bytes) {
+    this._tag = (this._tag + 1) & 0xff;
+    const msg = new Uint8Array(bytes.length + 1);
+    msg[0] = this._tag;
+    msg.set(bytes, 1);
+    const done = this._wait('_cmd', { tag: this._tag }, 2000);
+    await this._sendFrame(SER_COMMAND, msg);
+    await done;
+  }
+
+  async disconnect() {
+    this._closed = true;
+    navigator.serial?.removeEventListener('disconnect', this._onUnplug);
+    try { await this._sendFrame(SER_SUBSCRIBE, new Uint8Array([0])); } catch (e) { /* 무시 */ }
+    try { await this._reader?.cancel(); } catch (e) { /* 무시 */ }
+    try { this.writer?.releaseLock(); } catch (e) { /* 무시 */ }
+    try { await this.port?.close(); } catch (e) { /* 무시 */ }
+  }
+}
+
 // ───────────────────────── 허브 ─────────────────────────
 
 export class PybricksHub extends EventTarget {
@@ -312,9 +502,13 @@ export class PybricksHub extends EventTarget {
     return !!(this.status & (1 << Status.UserProgramRunning));
   }
 
-  /** @param {'ble'|'usb'} kind */
+  /**
+   * @param {'ble'|'usb'|'usbold'} kind
+   *   usb    = USB 시리얼 (펌웨어 v4.1 이상, EV3·SPIKE)
+   *   usbold = 예전 Pybricks USB (EV3 펌웨어 v4.0)
+   */
   async connect(kind) {
-    const t = kind === 'usb' ? new UsbTransport() : new BleTransport();
+    const t = kind === 'usb' ? new SerialTransport() : kind === 'usbold' ? new UsbTransport() : new BleTransport();
     t.onEvent = (dv) => this._handleEvent(dv);
     t.onDisconnect = () => {
       this.transport = null;

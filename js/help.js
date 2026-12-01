@@ -1,8 +1,8 @@
 // help.js — 사용 방법 팝업 + 버그 신고
 // 팝업은 아무 곳이나 클릭하면 닫힙니다 (링크·버튼·접기 제목은 제외).
-import { t, getLang } from './i18n.js?v=0.3.27';
-import { APP } from './config.js?v=0.3.27';
-import { getHubKey, hub } from './hubs.js?v=0.3.27';
+import { t, getLang } from './i18n.js?v=0.3.28';
+import { APP } from './config.js?v=0.3.28';
+import { getHubKey, hub } from './hubs.js?v=0.3.28';
 
 const SEEN = 'rm-help-seen-' + APP.version.split('.').slice(0, 2).join('.');
 
@@ -25,7 +25,7 @@ function report(ctx) {
     `Language: ${getLang()}`,
     `Hub: ${hub().label} (${getHubKey()})`,
     `Connected: ${ctx.hubInfo ? `${ctx.hubInfo.name} · fw ${ctx.hubInfo.firmware} · profile ${ctx.hubInfo.profile}` : '-'}`,
-    `Web Bluetooth: ${'bluetooth' in navigator} · WebUSB: ${'usb' in navigator}`,
+    `Web Bluetooth: ${'bluetooth' in navigator} · WebUSB: ${'usb' in navigator} · Web Serial: ${'serial' in navigator}`,
     '',
     '--- Terminal (last 30 lines) ---',
     ctx.terminal().split('\n').slice(-30).join('\n'),

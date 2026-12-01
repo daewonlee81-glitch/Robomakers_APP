@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.27';
-import { t, cocoLabel } from './i18n.js?v=0.3.27';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.27';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.27';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.27';
+import { hub } from './hubs.js?v=0.3.28';
+import { t, cocoLabel } from './i18n.js?v=0.3.28';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.28';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.28';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.28';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -317,10 +317,10 @@ def('rm_drive_reset', C.drive, null, [], 'stmt');
 G.forBlock['rm_drive_reset'] = () => `${driveBase()}.reset()\n`;
 
 // ════════════════════════ 센서 ════════════════════════
-// 컬러센서가 알아보는 색
-//   EV3: 센서가 스스로 판정 — 검정·파랑·초록·노랑·빨강·흰색·갈색, 없으면 None
-//   SPIKE: 허브가 detectable_colors 목록 중 가장 가까운 색을 고름. 기본 목록은 빨강·노랑·초록·파랑·흰색·없음뿐이라
-//          그 밖의 색(주황·하늘·보라·자홍·검정·갈색)을 쓰면 시작할 때 목록에 더해 줍니다.
+// 컬러센서가 알아보는 색 — Pybricks v4 는 SPIKE·EV3 모두 같은 방식:
+//   허브가 detectable_colors 목록 중 가장 가까운 색을 고르고, 아무것도 없으면 Color.NONE (EV3 도 v4.0 부터 None 이 아님).
+//   기본 목록은 빨강·노랑·초록·파랑·흰색·없음뿐이라 그 밖의 색(주황·하늘·보라·자홍·검정·갈색)을 쓰면 시작할 때 목록에 더해 줍니다.
+//   EV3 센서는 빛이 약해 색 구별이 SPIKE 보다 거칠어, 고를 수 있는 색을 EV3 가 예전부터 알아보던 7가지로 둡니다 (최대 8가지 = 펌웨어 한도).
 const EV3_COLORS = ['BLACK', 'BLUE', 'GREEN', 'YELLOW', 'RED', 'WHITE', 'BROWN', 'NONE'];
 const SPIKE_DEFAULT_COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE', 'NONE'];
 const isEv3 = () => hub().devices.includes('ev3');
@@ -328,15 +328,22 @@ def('rm_color_is', C.sensor, null, [dd('PORT', sensorPorts), dd('COLOR', () => o
 G.forBlock['rm_color_is'] = (b) => {
   const s = sensor(isEv3() ? 'ev3color' : 'color', b.getFieldValue('PORT'));
   const c = b.getFieldValue('COLOR');
-  if (isEv3() && c === 'NONE') return [`${s}.color() is None`, O.RELATIONAL];
   imp('pybricks.parameters', 'Color');
-  if (!isEv3() && !SPIKE_DEFAULT_COLORS.includes(c)) {
-    const used = (G.rmColors_[s] ||= new Set(SPIKE_DEFAULT_COLORS));
-    used.add(c);
-    setup('dc_' + s, `${s}.detectable_colors((${[...used].map((k) => 'Color.' + k).join(', ')}))`, true);
+  const used = (G.rmColors_[s] ||= new Set());
+  used.add(c);
+  if ([...used].some((k) => !SPIKE_DEFAULT_COLORS.includes(k))) {
+    setup('dc_' + s, `${s}.detectable_colors((${detectList(used).map((k) => 'Color.' + k).join(', ')}))`, true);
   }
   return [`${s}.color() == Color.${c}`, O.RELATIONAL];
 };
+// 펌웨어는 색을 최대 8가지까지만 받습니다 (PBIO_COLOR_MAP_NUM_COLORS = 8, 넘으면 실행할 때 오류).
+// 순서: 없음 → 블록에서 쓴 색 → 남는 자리에 기본 색. 쓴 색이 8가지를 넘으면 앞의 8가지만.
+export function detectList(used) {
+  const list = ['NONE'];
+  for (const k of used) if (!list.includes(k)) list.push(k);
+  for (const k of SPIKE_DEFAULT_COLORS) if (list.length < 8 && !list.includes(k)) list.push(k);
+  return list.slice(0, 8);
+}
 
 def('rm_color_value', C.sensor, null, [dd('PORT', sensorPorts),
   dd('WHAT', () => opts('cval', ['reflection', 'ambient']))], 'num');
@@ -348,10 +355,9 @@ G.forBlock['rm_color_value'] = (b) => {
 // 컬러센서 색 학습 (hublib/rm_colorlearn.py): 지금 색을 학습 색 1~6 으로 기억하고, 가장 가까운 학습 색을 알아봄
 const LEARN_N = () => ['1', '2', '3', '4', '5', '6'].map((n) => [t('o.learn', n), n]);
 function colorLearner(p) {
-  const ev3 = isEv3();
-  const s = sensor(ev3 ? 'ev3color' : 'color', p);
+  const s = sensor(isEv3() ? 'ev3color' : 'color', p);
   imp('rm_colorlearn', 'ColorLearn');
-  setup('cl_' + p, `cl_${p} = ColorLearn(${s}, ${ev3 ? 'True' : 'False'})`);
+  setup('cl_' + p, `cl_${p} = ColorLearn(${s})`);
   return 'cl_' + p;
 }
 def('rm_color_learn', C.sensor, null, [dd('PORT', sensorPorts), dd('N', LEARN_N)], 'stmt');
@@ -414,6 +420,19 @@ G.forBlock['rm_timer_reset'] = () => {
 
 // ════════════════════════ 허브: 화면 / 빛 / 소리 ════════════════════════
 def('rm_display_text', C.hub, null, [{ type: 'input_value', name: 'TEXT' }], 'stmt');
+// 허브 화면 글꼴은 영어·숫자·기호(32~126번 글자)뿐 — 다른 글자가 들어간 글 상자를 붙이면 경고 표시
+{
+  const init = Blockly.Blocks['rm_display_text'].init;
+  Blockly.Blocks['rm_display_text'].init = function () {
+    init.call(this);
+    this.setOnChange(function (e) {
+      if (!this.workspace || this.isInFlyout || (e && e.type === Blockly.Events.UI)) return;
+      const tb = this.getInputTargetBlock('TEXT');
+      const txt = tb && tb.type === 'text' ? String(tb.getFieldValue('TEXT') || '') : '';
+      this.setWarningText(/[^\x20-\x7e]/.test(txt) ? t('warn.ascii') : null);
+    });
+  };
+}
 G.forBlock['rm_display_text'] = (b) => {
   const h = hubObj();
   const t = val(b, 'TEXT', O.NONE, '""');
@@ -440,7 +459,9 @@ G.forBlock['rm_display_clear'] = () => {
   const h = hubObj();
   return hub().display === 'screen' ? `${h}.screen.clear()\n` : `${h}.display.off()\n`;
 };
-def('rm_light', C.hub, null, [dd('COLOR', () => COLORS().filter((c) => !['BLACK', 'BROWN', 'NONE'].includes(c[1])))], 'stmt');
+// EV3 상태등은 빨강·초록 LED 뿐이라 (펌웨어 platform/ev3: 파랑 없음) 파랑·하늘·보라는 꺼지거나 다른 색으로 보임 → EV3 는 4가지만
+const EV3_LIGHTS = ['RED', 'ORANGE', 'YELLOW', 'GREEN'];
+def('rm_light', C.hub, null, [dd('COLOR', () => COLORS().filter((c) => (isEv3() ? EV3_LIGHTS.includes(c[1]) : !['BLACK', 'BROWN', 'NONE'].includes(c[1]))))], 'stmt');
 G.forBlock['rm_light'] = (b) => {
   imp('pybricks.parameters', 'Color');
   return `${hubObj()}.light.on(Color.${b.getFieldValue('COLOR')})\n`;
@@ -932,7 +953,7 @@ function generate_(workspace, trace, traceIds) {
       else if (/^color_\w+ = ColorSensor\(/.test(line))
         watch.push({ name: t('vm.color', p), py: `_cname(${k}.color())`, kind: 'color' }, { name: t('vm.refl', p), py: `${k}.reflection()`, kind: 'num' });
       else if (/^cl_\w+ = ColorLearn\(/.test(line))
-        watch.push({ name: t('vm.learn', p), py: `${k}.nearest()`, kind: 'num' }, { name: t(isEv3() ? 'vm.rgb' : 'vm.hsv', p), py: `${k}.raw()`, kind: 'num' });
+        watch.push({ name: t('vm.learn', p), py: `${k}.nearest()`, kind: 'num' }, { name: t('vm.hsv', p), py: `${k}.raw()`, kind: 'num' });
       else if (/^ultra_\w+ = UltrasonicSensor\(/.test(line)) watch.push({ name: t('vm.ultra', p), py: `${k}.distance()`, kind: 'num' });
       else if (/^gyro_\w+ = GyroSensor\(/.test(line)) watch.push({ name: t('vm.gyro', p), py: `${k}.angle()`, kind: 'num' });
     }

@@ -35,7 +35,8 @@ export const HUBS = {
     label: 'EV3',
     cls: 'EV3Brick',
     devices: 'pybricks.ev3devices',
-    transport: ['usb'],
+    // usb = USB 시리얼 (Pybricks 펌웨어 4.1 이상) · usbold = 예전 Pybricks USB (펌웨어 4.0)
+    transport: ['usb', 'usbold'],
     motorPorts: ['A', 'B', 'C', 'D'],
     sensorPorts: ['S1', 'S2', 'S3', 'S4'],
     sensors: ['ev3color', 'ev3ultrasonic', 'touch', 'gyro'],

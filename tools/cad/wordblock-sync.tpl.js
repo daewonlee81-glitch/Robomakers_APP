@@ -254,7 +254,7 @@
       PY.rmSetup_.set('husky_' + p, `husky_${p} = HuskyLens(Port.${p})`);
       return [`husky_${p}.of_id(${pv(b, 'ID', '1')}, ${b.getFieldValue('WHAT')})`, F];
     };
-    // 컬러센서 색 (에디터 js/blocks.js 와 같게): EV3 「없음」은 None, SPIKE 는 기본 목록 밖의 색을 detectable_colors 에 더함
+    // 컬러센서 색 (에디터 js/blocks.js 와 같게): Pybricks v4 는 SPIKE·EV3 모두 기본 목록 밖의 색을 detectable_colors 에 더함 (EV3 「없음」도 Color.NONE)
     {
       // 캐드 app.js 가 나중에 rm_color_is 를 다시 정해도 이 고침이 씌워지도록 (getter/setter)
       let orig = g.rm_color_is;
@@ -265,13 +265,17 @@
         const m = Array.isArray(r) && /^(\w+)\.color\(\) == Color\.(\w+)$/.exec(r[0]);
         if (!m) return r;
         const [, sv, c] = m;
-        if (hubKey() === 'ev3') return c === 'NONE' ? [`${sv}.color() is None`, r[1]] : r;
-        if (DEF.includes(c) || !PY.rmSetup_) return r;
+        if (!PY.rmSetup_) return r;
         let all = sets.get(PY.rmSetup_);
         if (!all) sets.set(PY.rmSetup_, (all = {}));
-        const used = (all[sv] ||= new Set(DEF));
+        const used = (all[sv] ||= new Set());
         used.add(c);
-        PY.rmSetup_.set('dc_' + sv, `${sv}.detectable_colors((${[...used].map((k) => 'Color.' + k).join(', ')}))`);
+        if (![...used].some((k) => !DEF.includes(k))) return r;
+        // 펌웨어 한도 8가지: 없음 → 쓴 색 → 남는 자리에 기본 색 (에디터 detectList 와 같음)
+        const list = ['NONE'];
+        for (const k of used) if (!list.includes(k)) list.push(k);
+        for (const k of DEF) if (list.length < 8 && !list.includes(k)) list.push(k);
+        PY.rmSetup_.set('dc_' + sv, `${sv}.detectable_colors((${list.slice(0, 8).map((k) => 'Color.' + k).join(', ')}))`);
         return r;
       };
       Object.defineProperty(g, 'rm_color_is', { configurable: true, enumerable: true, get: () => (orig ? wrapped : undefined), set: (v) => { orig = v; } });
@@ -327,10 +331,9 @@
     }
     const learner = function (b) {
       const p = b.getFieldValue('PORT');
-      const ev3 = hubKey() === 'ev3';
       const sv = String(PY.forBlock.rm_color_value.call(this, b, PY)[0]).split('.')[0];
       imp('rm_colorlearn', 'ColorLearn');
-      PY.rmSetup_.set('cl_' + p, `cl_${p} = ColorLearn(${sv}, ${ev3 ? 'True' : 'False'})`);
+      PY.rmSetup_.set('cl_' + p, `cl_${p} = ColorLearn(${sv})`);
       return 'cl_' + p;
     };
     g.rm_color_learn = function (b) { return `${learner.call(this, b)}.learn(${b.getFieldValue('N')})\n`; };

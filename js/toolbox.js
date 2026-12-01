@@ -1,7 +1,7 @@
 // toolbox.js — 허브에 맞는 블록 꾸러미(툴박스)
-import { HUBS } from './hubs.js?v=0.3.27';
-import { C } from './blocks.js?v=0.3.27';
-import { t } from './i18n.js?v=0.3.27';
+import { HUBS } from './hubs.js?v=0.3.28';
+import { C } from './blocks.js?v=0.3.28';
+import { t } from './i18n.js?v=0.3.28';
 
 const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -66,7 +66,8 @@ export function buildToolbox(hubKey) {
 
   const hubBlocks = [];
   if (h.display) {
-    hubBlocks.push(b('rm_display_text', { TEXT: txt(t('tb.hello')) }), b('rm_display_number', { NUM: n(7) }));
+    // 허브 화면 글꼴은 영어·숫자·기호뿐 (Pybricks 글꼴 32~127번 글자) → 기본 글자도 영어로
+    hubBlocks.push(b('rm_display_text', { TEXT: txt('Hello') }), b('rm_display_number', { NUM: n(7) }));
     if (h.display === 'matrix') hubBlocks.push(b('rm_display_icon'), b('rm_display_pixel', { ROW: n(2), COL: n(2), BRIGHT: n(100) }));
     hubBlocks.push(b('rm_display_clear'));
   }
