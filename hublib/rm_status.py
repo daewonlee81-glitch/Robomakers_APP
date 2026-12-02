@@ -7,6 +7,7 @@
 #   종류: m 모터(각도, 속도) · c 색 센서(반사값) · u 거리 센서(mm) · f 힘 센서(힘 0.1N, 눌림)
 #         e LMS-ESP32(워드블럭 ESP32 파일 · 센서 상태 비트) — 이때는 "@ES:..." 줄로 I2C 센서 값도 보냄
 #         g 자이로(EV3, 각도) · t 터치(EV3, 눌림) · i 적외선(EV3, 거리 %) · d 그 밖의 장치(장치 번호) · - 없음
+#         EV3 센서 포트에 EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지도 e · d 로 보임
 #
 # 빈 포트는 2초마다 하나씩 다시 살펴서, 실행 중에 꽂은 장치도 나타납니다.
 
@@ -15,11 +16,17 @@ from pybricks.tools import wait
 
 
 def _pup_probe(port):
-    from pybricks.pupdevices import Motor, UltrasonicSensor, ForceSensor
+    from pybricks.pupdevices import Motor
     try:
         return ["m", Motor(port)]
     except Exception:
         pass
+    return _bridge_probe(port, True)
+
+
+def _bridge_probe(port, pup):
+    """PUPDevice 로 장치 번호를 읽어 LMS-ESP32 · 허스키렌즈 브리지 · 그 밖의 LPF2 장치를 알아봄.
+    pup=False(EV3): pybricks.pupdevices 가 없어 장치 번호만 보여 줌 (ESP32 는 그대로 「e」)."""
     try:
         from pybricks.iodevices import PUPDevice
         d = PUPDevice(port)
@@ -42,13 +49,15 @@ def _pup_probe(port):
                 return ["e", e]
         except Exception as ex:
             print("ESP32?", ex)
-    try:
-        if i == 62:
-            return ["u", UltrasonicSensor(port)]
-        if i == 63:
-            return ["f", ForceSensor(port)]
-    except Exception:
-        pass
+    if pup:
+        from pybricks.pupdevices import UltrasonicSensor, ForceSensor
+        try:
+            if i == 62:
+                return ["u", UltrasonicSensor(port)]
+            if i == 63:
+                return ["f", ForceSensor(port)]
+        except Exception:
+            pass
     if i == 61:
         # 색 센서 — 허스키렌즈·LMS-ESP32 브리지도 이 번호로 보일 수 있어 PUPDevice 로만 읽음
         return ["c", d]
@@ -56,19 +65,21 @@ def _pup_probe(port):
 
 
 def _ev3_probe(port, motor_port):
-    from pybricks import ev3devices as e
+    # 허브의 MicroPython 은 「from pybricks import ev3devices」(패키지에서 모듈 꺼내기)를 못 함 → 이름을 직접 가져옴
+    from pybricks.ev3devices import Motor, ColorSensor, UltrasonicSensor, GyroSensor, InfraredSensor, TouchSensor
     if motor_port:
         try:
-            return ["m", e.Motor(port)]
+            return ["m", Motor(port)]
         except Exception:
             return ["-", None]
-    for kind, cls in (("c", e.ColorSensor), ("u", e.UltrasonicSensor), ("g", e.GyroSensor),
-                      ("i", e.InfraredSensor), ("t", e.TouchSensor)):
+    for kind, cls in (("c", ColorSensor), ("u", UltrasonicSensor), ("g", GyroSensor),
+                      ("i", InfraredSensor), ("t", TouchSensor)):
         try:
             return [kind, cls(port)]
         except Exception:
             pass
-    return ["-", None]
+    # EV3 센서가 아니면: EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지 (EV3 UART 센서처럼 보임)
+    return _bridge_probe(port, False)
 
 
 def _read(kind, dev):

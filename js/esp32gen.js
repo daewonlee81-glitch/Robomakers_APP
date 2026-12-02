@@ -1,9 +1,9 @@
 // esp32gen.js — 허브 프로그램의 「ESP32 채널/명령 등록」 블록에 맞는 LMS-ESP32 쪽 main.py 를 만듭니다.
 // 허브 쪽 PUPRemoteHub 는 모드 순서·이름·크기를 ESP32 쪽과 비교하므로, 같은 순서로 등록해 주는 것이 중요합니다.
-import { t } from './i18n.js?v=0.3.33';
-import { APP } from './config.js?v=0.3.33';
+import { t } from './i18n.js?v=0.3.34';
+import { APP } from './config.js?v=0.3.34';
 
-const RE = /\besp32_([A-F])\.add_(channel|command)\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'(?:, '((?:[^'\\]|\\.)*)')?\)/g;
+const RE = /\besp32_([A-F]|S[1-4])\.add_(channel|command)\('((?:[^'\\]|\\.)*)', '((?:[^'\\]|\\.)*)'(?:, '((?:[^'\\]|\\.)*)')?\)/g;
 
 /** struct 형식 문자열의 값 개수. 'hhb' → 3, '3b' → 3, '16s' → 1, 'repr' → 1 */
 export function fmtCount(fmt) {
@@ -30,7 +30,7 @@ const pyId = (s) => /^[A-Za-z_]\w*$/.test(s);
 
 /** 「ESP32 핀」 블록을 쓰는 포트 (허브 코드의 ESP32(Port.X, io=True)) */
 export function esp32IoPorts(code) {
-  return new Set([...code.matchAll(/\besp32_([A-F]) = ESP32\(Port\.\1, io=True\)/g)].map((m) => m[1]));
+  return new Set([...code.matchAll(/\besp32_([A-F]|S[1-4]) = ESP32\(Port\.\1, io=True\)/g)].map((m) => m[1]));
 }
 
 // 허브 rm_esp32.IO_CMDS 와 같은 순서·형식

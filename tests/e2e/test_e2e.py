@@ -85,7 +85,7 @@ async def main():
         opts = await pg.eval_on_selector_all('#transportSelect option', 'els => els.map(e => e.value + "=" + e.textContent)')
         ok(opts == ['usb=USB', 'btc=블루투스 (페어링)', 'usbold=USB (펌웨어 4.0)'], 'EV3 연결 방식: ' + ' · '.join(opts))
         cats = await pg.eval_on_selector_all('.blocklyTreeLabel', 'els => els.map(e => e.textContent)')
-        ok('허스키렌즈' not in cats and 'ESP32' not in cats, 'EV3 툴박스: ' + ' · '.join(cats))
+        ok('허스키렌즈' in cats and 'ESP32' in cats, 'EV3 툴박스(허스키렌즈·ESP32 포함): ' + ' · '.join(cats))
         await pg.click('#btnConnect'); await pg.wait_for_timeout(600)
         sst = await pg.evaluate('__hub.serial')
         ok('1684' in await pg.evaluate('__hub.serialFilter') and sst['dtr'] and sst['subscribed'], f'Web Serial 로 LEGO 장치 검색(VID 0x0694)·DTR·이벤트 구독 {sst}')

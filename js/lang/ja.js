@@ -888,4 +888,6 @@ export default {
   "b.rm_drive_setup.tip": "ロボットが後ろに進んだりその場で回ったりするときは、左右のモーターの向きを変えてください。初期値: SPIKE は左が逆方向・右が正方向、EV3 の標準ロボットは両方とも正方向。SPIKE 標準の車輪直径は 56 mm。ジャイロは Prime/Essential のみ使えます。",
   "o.mdir.CLOCKWISE": "正方向",
   "o.mdir.COUNTERCLOCKWISE": "逆方向",
+  "help.ev3bridge.title": "EV3 で ESP32 · HuskyLens を使う",
+  "help.ev3bridge.body": "<p>EV3 (Pybricks 4) のセンサーポート <b>S1〜S4</b> は SPIKE と同じ方式 (LPF2・LUMP) で ESP32 を読みます。ブロックと ESP32 ファイルは SPIKE と同じで、ポートを S1〜S4 にするだけです。</p><ol><li><b>配線</b> (EV3 ケーブル側のピン番号): ピン 1 → <b>GND</b> (EV3 が「UART センサー」と判断する印) · ピン 2 → <b>つながない</b> · ピン 3 → GND · ピン 5 → ESP32 の <b>RX</b> · ピン 6 → ESP32 の <b>TX</b>。</li><li><b>電源</b>: EV3 のピン 4 (4.3 V) は電流が小さく、ESP32 と HuskyLens を一緒に動かすには足りません。ESP32 は USB か電池で別に給電し、GND だけつないでください。</li><li>状態タブ「▶ 状態を確認」でそのポートに 📡 ESP32 と出れば接続できています。</li></ol><p>⚠ この配線は Pybricks ファームウェアの EV3 ポート判定コードをもとに決めたもので、実機ではまだ確かめていません。最初は一つずつ確かめながらつないでください。</p>",
 };

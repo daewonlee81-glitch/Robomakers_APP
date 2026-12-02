@@ -46,7 +46,9 @@ export const HUBS = {
     speaker: true,
     buttons: [['왼쪽', 'LEFT'], ['오른쪽', 'RIGHT'], ['위', 'UP'], ['아래', 'DOWN']],
     xbox: false,
-    lpf2: false,
+    // EV3 센서 포트(S1~S4)도 「EV3 UART 센서」로 알아본 장치를 PUPDevice 로 읽음 (Pybricks 4 EV3: PYBRICKS_PY_IODEVICES_PUP_DEVICE)
+    //   → 허스키렌즈 브리지 · LMS-ESP32 를 EV3 케이블로 연결 (핀 1 GND · 핀 2 비움 · 핀 5 — ESP32 RX · 핀 6 — ESP32 TX)
+    lpf2: true,
   },
 };
 

@@ -75,7 +75,7 @@ class ESP32:
         self._vev = 0
         self._vev_t = 0
         self._sw = StopWatch()
-        self._pn = str(port)[-1]
+        self._pn = str(port).split('.')[-1]  # A~F, EV3 는 S1~S4
         self._mon = -1000
         if io:
             for name, to_hub, from_hub in IO_CMDS:

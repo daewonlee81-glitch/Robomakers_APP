@@ -3,7 +3,7 @@
 // 허브에서 rm_status.run() 이 0.25초마다 보내는 「@ST:...」 줄을 읽어 표로 보여 줍니다.
 // 지금 프로그램(파이썬 코드)이 포트마다 무엇을 쓰는지도 읽어서, 실제 연결과 다르면 ⚠ 로 알려 줍니다.
 
-import { t } from './i18n.js?v=0.3.33';
+import { t } from './i18n.js?v=0.3.34';
 
 const ICON = { m: '⚙️', c: '🎨', u: '📏', f: '✋', g: '🧭', t: '👆', i: '📡', d: '❔', e: '📡', '-': '⬜' };
 
@@ -208,7 +208,7 @@ export class EspMonitor {
   }
 
   line(s) {
-    const m2 = /^@ES2:([A-F]),([-\d,]+)\s*$/.exec(s);
+    const m2 = /^@ES2:([A-F]|S[1-4]),([-\d,]+)\s*$/.exec(s);
     if (m2) {
       const v = m2[2].split(',').map(Number);
       if (v.length >= 16) {
@@ -219,7 +219,7 @@ export class EspMonitor {
       }
       return true;
     }
-    const m = /^@ES:([A-F]),([-\d,]+)\s*$/.exec(s);
+    const m = /^@ES:([A-F]|S[1-4]),([-\d,]+)\s*$/.exec(s);
     if (!m) return false;
     const v = m[2].split(',').map(Number);
     if (v.length < 7) return true;

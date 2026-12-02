@@ -1,6 +1,6 @@
 // examples.js — 예제 프로그램 (Blockly 직렬화 형식으로 조립)
 
-import { t } from './i18n.js?v=0.3.33';
+import { t } from './i18n.js?v=0.3.34';
 
 const N = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -439,6 +439,39 @@ EXAMPLES.esenv = {
     ]));
   },
 };
+
+// ── EV3 에서도 허스키렌즈 · ESP32 예제 ──
+// 위 예제들은 SPIKE 포트 이름으로 만들어져 있어, EV3 로 불러올 때 바꿉니다:
+//   허스키렌즈 · ESP32 장치 포트 → S1 · 바퀴 모터 A/E → B/C (EV3 에듀케이터 로봇)
+//   모터 방향 → EV3 기본(정방향) · 상태등 파랑 등 → 주황 (EV3 LED 는 빨강·초록뿐)
+const EV3_FIT = ['husky', 'huskyline', 'esp32', 'esp32io', 'estof', 'esvoice', 'escolor', 'esus', 'esenv'];
+const EV3_MOTOR = { A: 'B', E: 'C' };
+const EV3_LIGHT_OK = ['RED', 'ORANGE', 'YELLOW', 'GREEN'];
+function ev3Fit(node) {
+  if (Array.isArray(node)) return node.forEach(ev3Fit);
+  if (!node || typeof node !== 'object') return;
+  const f = node.fields;
+  if (node.type && f) {
+    if (/^rm_(husky|esp|eio|es)_/.test(node.type) && f.PORT) f.PORT = 'S1';
+    else if (/^rm_motor_/.test(node.type) && f.PORT) f.PORT = EV3_MOTOR[f.PORT] || f.PORT;
+    for (const k of ['L', 'R', 'P1', 'P2']) if (f[k] && /^rm_(drive|motor_pair)_/.test(node.type)) f[k] = EV3_MOTOR[f[k]] || f[k];
+    for (const k of ['D1', 'D2']) if (f[k] && node.type === 'rm_motor_pair_setup') f[k] = 'CLOCKWISE';
+    if (node.type === 'rm_drive_setup') { delete f.LDIR; delete f.RDIR; }
+    if (node.type === 'rm_light' && f.COLOR && !EV3_LIGHT_OK.includes(f.COLOR)) f.COLOR = 'ORANGE';
+  }
+  for (const v of Object.values(node)) if (v && typeof v === 'object') ev3Fit(v);
+}
+for (const k of EV3_FIT) {
+  const e = EXAMPLES[k];
+  if (!e) continue;
+  if (!e.hubs.includes('ev3')) e.hubs.push('ev3');
+  const build = e.build;
+  e.build = (h) => {
+    const r = build(h);
+    if (h.devices.includes('ev3')) ev3Fit(r);
+    return r;
+  };
+}
 
 export function emptyProgram() {
   return ws({ ...B('rm_start'), x: 40, y: 40 });

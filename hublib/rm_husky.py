@@ -42,7 +42,7 @@ def _connect(port, ms=4000):
 class HuskyLens:
     def __init__(self, port, interval=30):
         self.dev = _connect(port)
-        self.port = str(port)[-1]
+        self.port = str(port).split('.')[-1]  # A~F, EV3 는 S1~S4
         self.interval = interval
         self._clock = StopWatch()
         self._last = -1000

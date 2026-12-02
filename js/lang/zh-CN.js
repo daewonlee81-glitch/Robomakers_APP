@@ -888,4 +888,6 @@ export default {
   "b.rm_drive_setup.tip": "机器人后退或原地打转时，请调换左右电机的方向。默认：SPIKE 左反向、右正向；EV3 标准机器人两侧都是正向。SPIKE 标准轮径 56 mm。陀螺仪仅 Prime/Essential 可用。",
   "o.mdir.CLOCKWISE": "正向",
   "o.mdir.COUNTERCLOCKWISE": "反向",
+  "help.ev3bridge.title": "在 EV3 上使用 ESP32 · HuskyLens",
+  "help.ev3bridge.body": "<p>EV3（Pybricks 4）传感器端口 <b>S1~S4</b> 以与 SPIKE 相同的方式（LPF2·LUMP）读取 ESP32。积木和 ESP32 文件与 SPIKE 相同，只需选择端口 S1~S4。</p><ol><li><b>接线</b>（EV3 线缆一侧的针脚编号）：针脚 1 → <b>GND</b>（让 EV3 识别为“UART 传感器”）· 针脚 2 → <b>不连接</b> · 针脚 3 → GND · 针脚 5 → ESP32 <b>RX</b> · 针脚 6 → ESP32 <b>TX</b>。</li><li><b>电源</b>：EV3 针脚 4（4.3 V）电流小，不足以同时带动 ESP32 和 HuskyLens。请用 USB 或电池单独给 ESP32 供电，只连接 GND。</li><li>在状态页点击“▶ 检查状态”，该端口显示 📡 ESP32 即表示已连接。</li></ol><p>⚠ 此接线根据 Pybricks 固件中的 EV3 端口识别代码确定，尚未在实物上验证，请第一次连接时逐一确认。</p>",
 };

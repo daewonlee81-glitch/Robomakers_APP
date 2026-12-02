@@ -888,4 +888,6 @@ export default {
   "b.rm_drive_setup.tip": "Si el robot va hacia atrás o gira sobre sí mismo, cambia el sentido del motor izquierdo o derecho. Por defecto: SPIKE izquierdo inverso y derecho normal; el robot EV3 estándar usa normal en los dos. La rueda estándar de SPIKE mide 56 mm. El giroscopio solo funciona en Prime/Essential.",
   "o.mdir.CLOCKWISE": "normal",
   "o.mdir.COUNTERCLOCKWISE": "inverso",
+  "help.ev3bridge.title": "Usar ESP32 · HuskyLens en EV3",
+  "help.ev3bridge.body": "<p>Los puertos de sensor <b>S1–S4</b> del EV3 (Pybricks 4) leen el ESP32 igual que SPIKE (LPF2/LUMP). Los bloques y los archivos del ESP32 son los mismos que en SPIKE; solo elige un puerto S1–S4.</p><ol><li><b>Cableado</b> (números de pin del cable EV3): pin 1 → <b>GND</b> (indica al EV3 que es un «sensor UART») · pin 2 → <b>sin conectar</b> · pin 3 → GND · pin 5 → <b>RX</b> del ESP32 · pin 6 → <b>TX</b> del ESP32.</li><li><b>Alimentación</b>: el pin 4 del EV3 (4,3 V) no da corriente suficiente para un ESP32 y una HuskyLens. Alimenta el ESP32 aparte (USB o batería) y conecta solo GND.</li><li>Si en la pestaña Estado «▶ Comprobar estado» aparece 📡 ESP32 en ese puerto, está conectado.</li></ol><p>⚠ Este cableado sigue el código de detección de puertos EV3 del firmware Pybricks y aún no se ha probado en una placa real; conéctalo con cuidado, paso a paso.</p>",
 };

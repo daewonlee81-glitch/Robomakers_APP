@@ -8,7 +8,7 @@
 // 새 브리지(mode7 HLALL)는 "@HK2:포트,종류,개수,ID,a,b,c,d,ID,a,b,c,d,..." (대상 최대 3개, 좌표는 2 단위)
 //   종류 1 블록: a,b,c,d = 중심X, 중심Y, 가로W, 세로H
 //   종류 2 화살표: a,b,c,d = 시작X, 시작Y, 끝X, 끝Y
-import { t } from './i18n.js?v=0.3.33';
+import { t } from './i18n.js?v=0.3.34';
 
 const W = 320, H = 240;
 const ID_COLORS = ['#94A3B8', '#FF5A5F', '#2E6ABF', '#22A06B', '#F5A524', '#9B5DE5', '#00B8D9', '#E1306C', '#7C8B9C'];
@@ -30,7 +30,7 @@ export class HuskyMonitor {
 
   /** 터미널 한 줄을 받아 모니터 줄이면 처리하고 true */
   line(s) {
-    const m2 = /^@HK2:([A-F]),(\d+),(\d+)((?:,-?\d+)*)\s*$/.exec(s);
+    const m2 = /^@HK2:([A-F]|S[1-4]),(\d+),(\d+)((?:,-?\d+)*)\s*$/.exec(s);
     if (m2) {
       const v = m2[4].split(',').slice(1).map(Number);
       const objs = [];
@@ -41,7 +41,7 @@ export class HuskyMonitor {
       const first = !o ? { id: 0, v1: 0, v2: 0, v3: 0 } : kind === 'line' ? { id: o.id, v1: o.a, v2: o.c, v3: o.d } : { id: o.id, v1: o.a, v2: o.b, v3: o.c };
       return this._take({ port: m2[1], ...first, multi: true, kind, count: +m2[3], objs });
     }
-    const m = /^@HK:([A-F]),(-?\d+),(-?\d+),(-?\d+),(-?\d+)\s*$/.exec(s);
+    const m = /^@HK:([A-F]|S[1-4]),(-?\d+),(-?\d+),(-?\d+),(-?\d+)\s*$/.exec(s);
     if (!m) return false;
     const [, port, id, v1, v2, v3] = m;
     return this._take({ port, id: +id, v1: +v1, v2: +v2, v3: +v3, multi: false });

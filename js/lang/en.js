@@ -887,4 +887,6 @@ export default {
   "b.rm_drive_setup.tip": "If the robot drives backward or spins in place, switch the left/right motor direction. Defaults: SPIKE left reverse, right forward; the standard EV3 robot uses forward for both. SPIKE standard wheel diameter is 56 mm. Gyro works only on Prime/Essential.",
   "o.mdir.CLOCKWISE": "forward",
   "o.mdir.COUNTERCLOCKWISE": "reverse",
+  "help.ev3bridge.title": "Using ESP32 · HuskyLens on EV3",
+  "help.ev3bridge.body": "<p>EV3 (Pybricks 4) sensor ports <b>S1–S4</b> read the ESP32 the same way as SPIKE (LPF2/LUMP). Blocks and ESP32 files are the same as on SPIKE; just choose a port S1–S4.</p><ol><li><b>Wiring</b> (pin numbers on the EV3 cable): pin 1 → <b>GND</b> (marks it as a “UART sensor” for the EV3) · pin 2 → <b>not connected</b> · pin 3 → GND · pin 5 → ESP32 <b>RX</b> · pin 6 → ESP32 <b>TX</b>.</li><li><b>Power</b>: EV3 pin 4 (4.3 V) cannot supply enough current for an ESP32 plus HuskyLens. Power the ESP32 separately (USB or battery) and connect only GND.</li><li>If the Status tab “▶ Check status” shows 📡 ESP32 on that port, it is connected.</li></ol><p>⚠ This wiring follows the EV3 port detection code in the Pybricks firmware and has not been tested on a real board yet, so connect it carefully step by step.</p>",
 };

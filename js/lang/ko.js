@@ -887,4 +887,6 @@ export default {
   "b.rm_drive_setup.tip": "로봇이 뒤로 가거나 제자리에서 돌면 왼쪽·오른쪽 모터 방향을 바꿔 보세요. 기본값: SPIKE 는 왼쪽 역방향·오른쪽 정방향, EV3 기본 로봇은 둘 다 정방향. SPIKE 기본 바퀴 지름 56mm. 자이로는 Prime/Essential 에서만 사용할 수 있습니다.",
   "o.mdir.CLOCKWISE": "정방향",
   "o.mdir.COUNTERCLOCKWISE": "역방향",
+  "help.ev3bridge.title": "EV3 에서 ESP32 · 허스키렌즈 쓰기",
+  "help.ev3bridge.body": "<p>EV3 (Pybricks 4) 센서 포트 <b>S1~S4</b> 는 SPIKE 와 같은 방식(LPF2·LUMP)으로 ESP32 를 읽습니다. 블록·ESP32 파일은 SPIKE 와 같고, 포트만 S1~S4 를 고르면 됩니다.</p><ol><li><b>배선</b> (EV3 케이블 쪽 핀 번호): 핀 1 → <b>GND</b> (EV3 가 「UART 센서」로 알아보는 표시) · 핀 2 → <b>연결하지 않음</b> · 핀 3 → GND · 핀 5 → ESP32 <b>RX</b> · 핀 6 → ESP32 <b>TX</b>.</li><li><b>전원</b>: EV3 핀 4(4.3 V)는 전류가 작아 ESP32 와 허스키렌즈를 함께 켜기에 부족합니다. ESP32 는 USB 나 배터리로 따로 전원을 주고 GND 만 이어 주세요.</li><li>상태 탭 「▶ 상태 확인」에서 그 포트에 📡 ESP32 가 보이면 연결된 것입니다.</li></ol><p>⚠ 이 배선은 Pybricks 펌웨어의 EV3 포트 판정 코드를 보고 정했습니다. 실제 보드에서 아직 확인하지 않았으니, 처음에는 하나씩 확인하며 연결하세요.</p>",
 };
