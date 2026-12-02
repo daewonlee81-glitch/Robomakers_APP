@@ -129,6 +129,22 @@
   const mports = () => (W.hub()?.motorPorts || ['A', 'B']).map((p) => [p, p]);
   const dirs = (first) => opts('dir', first === 'CLOCKWISE' ? ['CLOCKWISE', 'COUNTERCLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
   def('rm_motor_pair_run', COL.motor, [dd('P1', mports), num('S1'), dd('P2', mports), num('S2')], 'stmt');
+  // 주행 설정: 왼쪽·오른쪽 모터 방향 (에디터 js/blocks.js driveDirs 와 같음 — SPIKE 왼쪽 역방향·오른쪽 정방향, EV3 둘 다 정방향)
+  {
+    const ddirs = () => (hubKey() === 'ev3' ? ['CLOCKWISE', 'CLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
+    const mdir = (side) => () => {
+      const f = ddirs()[side];
+      return opts('mdir', [f, f === 'CLOCKWISE' ? 'COUNTERCLOCKWISE' : 'CLOCKWISE']);
+    };
+    def('rm_drive_setup', '#FF4CCD', [dd('L', mports), dd('LDIR', mdir(0)), dd('R', mports), dd('RDIR', mdir(1)),
+      { type: 'field_number', name: 'WD', value: 56, min: 1 }, { type: 'field_number', name: 'AT', value: 112, min: 1 },
+      { type: 'field_checkbox', name: 'GYRO', checked: false }], 'stmt');
+    const mine = Bly.Blocks.rm_drive_setup;
+    try {
+      // 캐드 앱이 블록을 다시 정의해도(언어 바꿀 때 등) 방향 칸이 있는 이 정의를 유지
+      Object.defineProperty(Bly.Blocks, 'rm_drive_setup', { configurable: true, enumerable: true, get: () => mine, set: () => {} });
+    } catch (e) { /* 무시 */ }
+  }
   // 리스트 (에디터 js/blocks.js 와 같음 · 번호는 1부터, 변수에 담음)
   /*@LIST@*/
   {
@@ -279,6 +295,21 @@
         return r;
       };
       Object.defineProperty(g, 'rm_color_is', { configurable: true, enumerable: true, get: () => (orig ? wrapped : undefined), set: (v) => { orig = v; } });
+    }
+    // 주행 설정의 모터 방향을 파이썬에 (캐드 app.js 의 생성기는 왼쪽 반시계·오른쪽 시계로 고정)
+    {
+      let orig = g.rm_drive_setup;
+      const wrapped = function (b, gen) {
+        const r = orig.call(this, b, gen);
+        if (PY.rmSetup_) {
+          for (const [pf, df] of [['L', 'LDIR'], ['R', 'RDIR']]) {
+            const k = 'motor_' + b.getFieldValue(pf), line = PY.rmSetup_.get(k), d = b.getFieldValue(df);
+            if (line && d) PY.rmSetup_.set(k, line.replace(/Direction\.\w+/, 'Direction.' + d));
+          }
+        }
+        return r;
+      };
+      Object.defineProperty(g, 'rm_drive_setup', { configurable: true, enumerable: true, get: () => (orig ? wrapped : undefined), set: (v) => { orig = v; } });
     }
     // Pybricks 모듈 이름은 umath · urandom, log10 없음 (에디터 js/blocks.js 와 같게)
     for (const k of Object.keys(g).filter((k) => /^math_/.test(k) && typeof g[k] === 'function')) {

@@ -183,8 +183,6 @@ export default {
   'b.rm_motor_stop': '电机 %1 %2',
   'b.rm_motor_reset': '电机 %1 角度归零',
   'b.rm_motor_value': '电机 %1 的 %2',
-  'b.rm_drive_setup': '行驶设置 左 %1 右 %2 轮径 %3 mm 轮距 %4 mm 陀螺仪 %5',
-  'b.rm_drive_setup.tip': 'SPIKE 标准轮径 56 mm。陀螺仪仅 Prime/Essential 可用。',
   'b.rm_drive_straight': '直行 %1 mm（后退用 −）',
   'b.rm_drive_turn': '转 %1 度（右 +，左 −）',
   'b.rm_drive_drive': '以 %1 mm/秒、转向 %2 °/秒 持续行驶',
@@ -886,4 +884,8 @@ export default {
   "b.rm_color_is.tip": "选择红、黄、绿、蓝、白、无以外的颜色（如黑、棕）时，会自动加入让传感器也能识别该颜色的设置。相近的颜色可能因光照而互相误读，请先用实物确认。EV3 可在黑、蓝、绿、黄、红、白、棕中选择。一个传感器最多区分 7 种颜色（不含“无”，固件上限）。",
   "b.rm_display_text.tip": "主机屏幕字体只有英文字母、数字和符号，中文不会显示。中文请用“输出”在终端显示。",
   "warn.ascii": "主机屏幕只显示英文字母、数字和符号，其他文字不会出现。",
+  "b.rm_drive_setup": "行驶设置 左 %1 %2 右 %3 %4 轮径 %5 mm 轮距 %6 mm 陀螺仪 %7",
+  "b.rm_drive_setup.tip": "机器人后退或原地打转时，请调换左右电机的方向。默认：SPIKE 左反向、右正向；EV3 标准机器人两侧都是正向。SPIKE 标准轮径 56 mm。陀螺仪仅 Prime/Essential 可用。",
+  "o.mdir.CLOCKWISE": "正向",
+  "o.mdir.COUNTERCLOCKWISE": "反向",
 };

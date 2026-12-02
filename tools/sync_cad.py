@@ -44,7 +44,7 @@ APP_PATCHES = [
     ('async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},',
      'async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},wbAccel(n,k){ge(),Mt(n).acc=2e3*[.34,1,5][k|0]},wbDbAccel(k){ge();let e=sr();Mt(e.L).acc=Mt(e.R).acc=2e3*[.34,1,5][k|0]},'),
 ]
-WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|b\.rm_list_|cat\.list$|list\.(name|item)$|o\.liststat\.|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
+WANT = r'^(b\.rm_ai_(obj|teach|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|b\.rm_list_|b\.rm_drive_setup(\.tip)?$|o\.mdir\.|cat\.list$|list\.(name|item)$|o\.liststat\.|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
 WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'color.slot', 'tb.object', 'tb.teach', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
 
 # 시뮬레이터에서는 다르게 안내할 문구

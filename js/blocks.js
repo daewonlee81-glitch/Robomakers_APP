@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.32';
-import { t, cocoLabel } from './i18n.js?v=0.3.32';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.32';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.32';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.32';
+import { hub } from './hubs.js?v=0.3.33';
+import { t, cocoLabel } from './i18n.js?v=0.3.33';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.33';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.33';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.33';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -264,17 +264,28 @@ installMultiPorts(Blockly, {
 });
 
 // ════════════════════════ 주행 (DriveBase) ════════════════════════
+// 주행 모터 방향 (정방향 = Direction.CLOCKWISE, 역방향 = COUNTERCLOCKWISE)
+//   SPIKE 기본 로봇: 왼쪽 역방향 · 오른쪽 정방향 (모터가 서로 마주 봄)
+//   EV3 기본 로봇(에듀케이터): 둘 다 정방향 (라지 모터가 같은 쪽을 봄 — Pybricks EV3 예제와 같음)
+// 로봇이 뒤로 가거나 제자리에서 돌면 방향을 바꾸면 됩니다. 목록 첫 값이 기본값(저장된 값이 없을 때).
+export const driveDirs = () => (isEv3() ? ['CLOCKWISE', 'CLOCKWISE'] : ['COUNTERCLOCKWISE', 'CLOCKWISE']);
+const mdirOpts = (side) => () => {
+  const first = driveDirs()[side];
+  return opts('mdir', [first, first === 'CLOCKWISE' ? 'COUNTERCLOCKWISE' : 'CLOCKWISE']);
+};
 def('rm_drive_setup', C.drive, null,
-  [dd('L', motorPorts), dd('R', motorPorts), { type: 'field_number', name: 'WD', value: 56, min: 1 },
+  [dd('L', motorPorts), dd('LDIR', mdirOpts(0)), dd('R', motorPorts), dd('RDIR', mdirOpts(1)),
+    { type: 'field_number', name: 'WD', value: 56, min: 1 },
     { type: 'field_number', name: 'AT', value: 112, min: 1 }, { type: 'field_checkbox', name: 'GYRO', checked: false }], 'stmt');
 G.forBlock['rm_drive_setup'] = (b) => {
   const L = b.getFieldValue('L');
   const R = b.getFieldValue('R');
+  const [dl, dr] = driveDirs();
   imp(hub().devices, 'Motor');
   imp('pybricks.parameters', 'Direction');
   imp('pybricks.robotics', 'DriveBase');
-  setup('motor_' + L, `motor_${L} = Motor(${port(L)}, Direction.COUNTERCLOCKWISE)`, true);
-  setup('motor_' + R, `motor_${R} = Motor(${port(R)}, Direction.CLOCKWISE)`, true);
+  setup('motor_' + L, `motor_${L} = Motor(${port(L)}, Direction.${b.getFieldValue('LDIR') || dl})`, true);
+  setup('motor_' + R, `motor_${R} = Motor(${port(R)}, Direction.${b.getFieldValue('RDIR') || dr})`, true);
   setup('drive', `drive_base = DriveBase(motor_${L}, motor_${R}, wheel_diameter=${b.getFieldValue('WD')}, axle_track=${b.getFieldValue('AT')})`, true);
   if (b.getFieldValue('GYRO') === 'TRUE' && hub().imu) return 'drive_base.use_gyro(True)\n';
   return '';
@@ -287,8 +298,9 @@ const driveBase = () => {
     imp(hub().devices, 'Motor');
     imp('pybricks.parameters', 'Direction');
     imp('pybricks.robotics', 'DriveBase');
-    setup('motor_' + L, `motor_${L} = Motor(${port(L)}, Direction.COUNTERCLOCKWISE)`, true);
-    setup('motor_' + R, `motor_${R} = Motor(${port(R)}, Direction.CLOCKWISE)`, true);
+    const [dl, dr] = driveDirs();
+    setup('motor_' + L, `motor_${L} = Motor(${port(L)}, Direction.${dl})`, true);
+    setup('motor_' + R, `motor_${R} = Motor(${port(R)}, Direction.${dr})`, true);
     setup('drive', `drive_base = DriveBase(motor_${L}, motor_${R}, wheel_diameter=56, axle_track=112)`);
   }
   return 'drive_base';

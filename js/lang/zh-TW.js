@@ -183,8 +183,6 @@ export default {
   'b.rm_motor_stop': '馬達 %1 %2',
   'b.rm_motor_reset': '馬達 %1 角度歸零',
   'b.rm_motor_value': '馬達 %1 的 %2',
-  'b.rm_drive_setup': '行駛設定 左 %1 右 %2 輪徑 %3 mm 輪距 %4 mm 陀螺儀 %5',
-  'b.rm_drive_setup.tip': 'SPIKE 標準輪徑 56 mm。陀螺儀僅 Prime/Essential 可用。',
   'b.rm_drive_straight': '直行 %1 mm（後退用 −）',
   'b.rm_drive_turn': '轉 %1 度（右 +，左 −）',
   'b.rm_drive_drive': '以 %1 mm/秒、轉向 %2 °/秒 持續行駛',
@@ -886,4 +884,8 @@ export default {
   "b.rm_color_is.tip": "選擇紅、黃、綠、藍、白、無以外的顏色（如黑、棕）時，會自動加入讓感測器也能辨識該顏色的設定。相近的顏色可能因光線而互相誤讀，請先用實物確認。EV3 可在黑、藍、綠、黃、紅、白、棕中選擇。一個感測器最多區分 7 種顏色（不含「無」，韌體上限）。",
   "b.rm_display_text.tip": "主機螢幕字型只有英文字母、數字和符號，中文不會顯示。中文請用「輸出」在終端顯示。",
   "warn.ascii": "主機螢幕只顯示英文字母、數字和符號，其他文字不會出現。",
+  "b.rm_drive_setup": "行駛設定 左 %1 %2 右 %3 %4 輪徑 %5 mm 輪距 %6 mm 陀螺儀 %7",
+  "b.rm_drive_setup.tip": "機器人後退或原地打轉時，請調換左右馬達的方向。預設：SPIKE 左反向、右正向；EV3 標準機器人兩側都是正向。SPIKE 標準輪徑 56 mm。陀螺儀僅 Prime/Essential 可用。",
+  "o.mdir.CLOCKWISE": "正向",
+  "o.mdir.COUNTERCLOCKWISE": "反向",
 };

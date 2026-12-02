@@ -183,8 +183,6 @@ export default {
   'b.rm_motor_stop': 'motor %1 %2',
   'b.rm_motor_reset': 'poner a 0 el ángulo del motor %1',
   'b.rm_motor_value': 'motor %1 %2',
-  'b.rm_drive_setup': 'conducción izq. %1 der. %2 rueda %3 mm separación %4 mm giroscopio %5',
-  'b.rm_drive_setup.tip': 'La rueda estándar de SPIKE mide 56 mm. El giroscopio solo funciona en Prime/Essential.',
   'b.rm_drive_straight': 'avanzar %1 mm (− = atrás)',
   'b.rm_drive_turn': 'girar %1 ° (derecha +, izquierda −)',
   'b.rm_drive_drive': 'conducir a %1 mm/s girando %2 °/s',
@@ -886,4 +884,8 @@ export default {
   "b.rm_color_is.tip": "Si eliges un color distinto de rojo, amarillo, verde, azul, blanco o ninguno (como negro o marrón), el sensor se configura para detectarlo también. Los colores cercanos pueden confundirse según la luz; prueba antes con tus objetos reales. El EV3 elige entre negro, azul, verde, amarillo, rojo, blanco y marrón. Un sensor distingue como máximo 7 colores más «ninguno» (límite del firmware).",
   "b.rm_display_text.tip": "La fuente de la pantalla del hub solo tiene letras inglesas, números y símbolos; las tildes y la ñ no se ven. Usa «imprimir» para verlas en la terminal.",
   "warn.ascii": "La pantalla del hub solo muestra letras inglesas, números y símbolos. Otros caracteres no aparecerán.",
+  "b.rm_drive_setup": "conducción izq. %1 %2 der. %3 %4 rueda %5 mm separación %6 mm giroscopio %7",
+  "b.rm_drive_setup.tip": "Si el robot va hacia atrás o gira sobre sí mismo, cambia el sentido del motor izquierdo o derecho. Por defecto: SPIKE izquierdo inverso y derecho normal; el robot EV3 estándar usa normal en los dos. La rueda estándar de SPIKE mide 56 mm. El giroscopio solo funciona en Prime/Essential.",
+  "o.mdir.CLOCKWISE": "normal",
+  "o.mdir.COUNTERCLOCKWISE": "inverso",
 };

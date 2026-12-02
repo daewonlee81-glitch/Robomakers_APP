@@ -183,8 +183,6 @@ export default {
   'b.rm_motor_stop': 'motor %1 %2',
   'b.rm_motor_reset': 'reset motor %1 angle to 0',
   'b.rm_motor_value': 'motor %1 %2',
-  'b.rm_drive_setup': 'drive setup left %1 right %2 wheel %3 mm track %4 mm gyro %5',
-  'b.rm_drive_setup.tip': 'SPIKE standard wheel diameter is 56 mm. Gyro works only on Prime/Essential.',
   'b.rm_drive_straight': 'drive straight %1 mm (− = backward)',
   'b.rm_drive_turn': 'turn %1 ° (right +, left −)',
   'b.rm_drive_drive': 'keep driving at %1 mm/s, turning %2 °/s',
@@ -885,4 +883,8 @@ export default {
   "b.rm_color_is.tip": "If you pick a color other than red, yellow, green, blue, white or none (such as black or brown), the sensor is set up to detect it too. Close colors can swap under different lighting, so test with your real objects first. EV3 chooses from black, blue, green, yellow, red, white and brown. One sensor can tell apart at most 7 colors plus none (firmware limit).",
   "b.rm_display_text.tip": "The hub screen font only has English letters, digits and symbols, so other scripts are not shown. Use “print” to show them in the terminal.",
   "warn.ascii": "The hub screen only shows English letters, digits and symbols. Other characters will not appear.",
+  "b.rm_drive_setup": "drive setup left %1 %2 right %3 %4 wheel %5 mm track %6 mm gyro %7",
+  "b.rm_drive_setup.tip": "If the robot drives backward or spins in place, switch the left/right motor direction. Defaults: SPIKE left reverse, right forward; the standard EV3 robot uses forward for both. SPIKE standard wheel diameter is 56 mm. Gyro works only on Prime/Essential.",
+  "o.mdir.CLOCKWISE": "forward",
+  "o.mdir.COUNTERCLOCKWISE": "reverse",
 };

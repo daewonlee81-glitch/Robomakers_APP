@@ -183,8 +183,6 @@ export default {
   'b.rm_motor_stop': '모터 %1 %2',
   'b.rm_motor_reset': '모터 %1 각도를 0 으로 초기화',
   'b.rm_motor_value': '모터 %1 %2',
-  'b.rm_drive_setup': '주행 설정 왼쪽 %1 오른쪽 %2 바퀴 %3 mm 간격 %4 mm 자이로 %5',
-  'b.rm_drive_setup.tip': 'SPIKE 기본 바퀴 지름 56mm. 자이로는 Prime/Essential 에서만 사용할 수 있습니다.',
   'b.rm_drive_straight': '%1 mm 앞으로 가기 (뒤로는 -)',
   'b.rm_drive_turn': '%1 도 회전하기 (오른쪽 +, 왼쪽 -)',
   'b.rm_drive_drive': '속도 %1 mm/초, 회전 %2 도/초로 계속 주행',
@@ -885,4 +883,8 @@ export default {
   "b.rm_color_is.tip": "빨강·노랑·초록·파랑·흰색·없음 말고 다른 색(검정·갈색 등)을 고르면, 그 색도 알아보도록 센서 설정이 자동으로 더해집니다. 비슷한 색은 조명에 따라 바뀌어 읽힐 수 있으니 실제 물체로 먼저 확인하세요. EV3 는 검정·파랑·초록·노랑·빨강·흰색·갈색 중에서 고릅니다. 한 센서로 구별할 수 있는 색은 「없음」을 빼고 7가지까지입니다 (펌웨어 한도).",
   "b.rm_display_text.tip": "허브 화면 글꼴에는 영어·숫자·기호만 있어 한글은 나오지 않습니다. 한글은 「출력하기」로 터미널에 보이세요.",
   "warn.ascii": "허브 화면에는 영어·숫자·기호만 나옵니다. 한글 같은 글자는 보이지 않습니다.",
+  "b.rm_drive_setup": "주행 설정 왼쪽 %1 %2 오른쪽 %3 %4 바퀴 %5 mm 간격 %6 mm 자이로 %7",
+  "b.rm_drive_setup.tip": "로봇이 뒤로 가거나 제자리에서 돌면 왼쪽·오른쪽 모터 방향을 바꿔 보세요. 기본값: SPIKE 는 왼쪽 역방향·오른쪽 정방향, EV3 기본 로봇은 둘 다 정방향. SPIKE 기본 바퀴 지름 56mm. 자이로는 Prime/Essential 에서만 사용할 수 있습니다.",
+  "o.mdir.CLOCKWISE": "정방향",
+  "o.mdir.COUNTERCLOCKWISE": "역방향",
 };

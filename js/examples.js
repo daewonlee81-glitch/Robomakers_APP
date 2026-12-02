@@ -1,6 +1,6 @@
 // examples.js — 예제 프로그램 (Blockly 직렬화 형식으로 조립)
 
-import { t } from './i18n.js?v=0.3.32';
+import { t } from './i18n.js?v=0.3.33';
 
 const N = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -145,7 +145,8 @@ export const EXAMPLES = {
     hubs: ['prime', 'essential', 'ev3'],
     build: (h) => ws(start([
       B('rm_pad_setup', { SRC: 'web', PORT: h.lpf2 ? h.sensorPorts[0] : 'A' }),
-      B('rm_motor_setup', { PORT: h.motorPorts[0], DIR: 'COUNTERCLOCKWISE' }),
+      // 왼쪽 모터: SPIKE 는 역방향, EV3 기본 로봇은 정방향 (주행 설정 블록 기본값과 같음)
+      B('rm_motor_setup', { PORT: h.motorPorts[0], DIR: h.devices.includes('ev3') ? 'CLOCKWISE' : 'COUNTERCLOCKWISE' }),
       forever([
         B('rm_pad_tank', { L: h.motorPorts[0], R: h.motorPorts[1] }),
         ifElse(B('rm_pad_pressed', { BTN: 'A' }), [h.speaker ? B('rm_beep', {}, { FREQ: N(600), SEC: N(0.1) }) : B('rm_light', { COLOR: 'RED' })]),
