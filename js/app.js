@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.30';
-import { generatePython, teachNames } from './blocks.js?v=0.3.30';
-import { buildToolbox } from './toolbox.js?v=0.3.30';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.30';
-import { makeZip } from './zip.js?v=0.3.30';
-import { initHelp } from './help.js?v=0.3.30';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.30';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.30';
-import { WebGamepad } from './gamepad.js?v=0.3.30';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.30';
-import { HuskyMonitor } from './huskymon.js?v=0.3.30';
-import { initLearn } from './learn.js?v=0.3.30';
-import { initAiGuide } from './aiguide.js?v=0.3.30';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.30';
-import { initTutor } from './tutor.js?v=0.3.30';
-import { initPwa } from './pwa.js?v=0.3.30';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.31';
+import { generatePython, teachNames } from './blocks.js?v=0.3.31';
+import { buildToolbox } from './toolbox.js?v=0.3.31';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.31';
+import { makeZip } from './zip.js?v=0.3.31';
+import { initHelp } from './help.js?v=0.3.31';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.31';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.31';
+import { WebGamepad } from './gamepad.js?v=0.3.31';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.31';
+import { HuskyMonitor } from './huskymon.js?v=0.3.31';
+import { initLearn } from './learn.js?v=0.3.31';
+import { initAiGuide } from './aiguide.js?v=0.3.31';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.31';
+import { initTutor } from './tutor.js?v=0.3.31';
+import { initPwa } from './pwa.js?v=0.3.31';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -233,7 +233,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.30');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.31');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -360,7 +360,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.30`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.31`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -378,7 +378,7 @@ function setConnUi() {
   $('#hubName').title = c ? t('msg.fwInfo', hubConn.info.firmware || '?', hubConn.info.profile) : '';
 }
 
-$('#btnConnect').addEventListener('click', async () => {
+$('#btnConnect').addEventListener('click', async (ev) => {
   if (hubConn.connected) {
     await hubConn.disconnect();
     setConnUi();
@@ -386,16 +386,17 @@ $('#btnConnect').addEventListener('click', async () => {
   }
   const kind = $('#transportSelect').value || hub().transport[0];
   try {
-    const info = await hubConn.connect(kind);
+    // Shift 를 누른 채 누르면 USB·블루투스 시리얼은 거르지 않고 모든 포트를 보여 줌 (목록이 빌 때 확인용)
+    const info = await hubConn.connect(kind, { all: ev.shiftKey && (kind === 'usb' || kind === 'btc') });
     termWrite(t('msg.connected', info.name, info.firmware || '?', info.profile) + '\n', 'sys');
     toast(t('msg.connectedToast', info.name), 'ok');
   } catch (e) {
     if (e.name !== 'NotFoundError') {
       termWrite('✖ ' + t('msg.connectFail', e.message) + '\n', 'err');
       toast(t('msg.connectFail', e.message), 'err');
-    } else if (kind === 'btc') {
-      // 목록이 비어 닫았을 수 있음 → 페어링 안내
-      termWrite('ℹ ' + t('msg.btcPair') + '\n', 'sys');
+    } else if (kind === 'btc' || kind === 'usb') {
+      // 목록이 비어 닫았을 수 있음 → 안내 (블루투스: 페어링 · USB: 케이블·펌웨어 4.0)
+      termWrite('ℹ ' + t(kind === 'btc' ? 'msg.btcPair' : 'msg.usbEmpty') + '\n', 'sys');
     }
   }
   setConnUi();

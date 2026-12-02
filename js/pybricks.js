@@ -2,7 +2,7 @@
 // 프로토콜 출처: github.com/pybricks/pybricks-code (MIT), Pybricks Profile v1.2 ~ v1.5
 
 /* global MpyCross */
-import { t } from './i18n.js?v=0.3.30';
+import { t } from './i18n.js?v=0.3.31';
 
 export const PYBRICKS_SERVICE = 'c5f50001-8280-46da-89f4-6d8051e4aeef';
 const PYBRICKS_CMD_EVENT = 'c5f50002-8280-46da-89f4-6d8051e4aeef';
@@ -36,7 +36,7 @@ function verGte(v, want) {
 
 // ───────────────────────── 컴파일러 ─────────────────────────
 
-let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.30', import.meta.url).href;
+let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.31', import.meta.url).href;
 
 /** 파이썬 소스 하나를 .mpy 로 컴파일 */
 export function compileMpy(fileName, source) {
@@ -341,15 +341,22 @@ const SER_SUBSCRIBE = 1, SER_COMMAND = 2, SER_READ = 3;
 const SER_IN_RESPONSE = 1, SER_IN_EVENT = 2, SER_IN_READ_REPLY = 3;
 const SER_GATT = 1, SER_PYBRICKS = 2;
 export const LEGO_USB_VID = 0x0694;
-// EV3 블루투스: 클래식 블루투스 시리얼 포트(SPP, RFCOMM 채널 1) — 펌웨어 4.1 부터, USB 시리얼과 같은 COBS 프로토콜.
-// 브라우저(데스크톱 크롬 117+)는 컴퓨터에 먼저 페어링된 기기만 보여 줍니다.
+// EV3 블루투스: 클래식 블루투스 RFCOMM 채널 1 — 펌웨어 4.1 부터, USB 시리얼과 같은 COBS 프로토콜.
+// 표준 시리얼 포트(SPP, 0x1101)가 아니라 Pybricks 전용 서비스 UUID 로 알립니다
+// (펌웨어 lib/pbio/src/protocol/pybricks.c pbio_pybricks_rfcomm_service_class_uuid, SDP 이름 "Pybricks").
+// 브라우저(데스크톱 크롬 117+)는 컴퓨터에 먼저 페어링된 기기만 보여 주고, 허락한 서비스 UUID 로만 열 수 있습니다.
+export const PYBRICKS_RFCOMM_UUID = 'c5f50101-8280-46da-89f4-6d8051e4aeef';
 export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
 export { cobsEncode, cobsDecode };
 
 class SerialTransport {
-  /** @param {'usb'|'btc'} kind  usb = USB 시리얼, btc = 클래식 블루투스(SPP, EV3) */
-  constructor(kind = 'usb') {
+  /**
+   * @param {'usb'|'btc'} kind  usb = USB 시리얼, btc = 클래식 블루투스(EV3)
+   * @param {{ all?: boolean }} [opt]  all = 거르지 않고 모든 시리얼 포트를 목록에 (목록이 빌 때 확인용)
+   */
+  constructor(kind = 'usb', opt = {}) {
     this.kind = kind;
+    this.all = !!opt.all;
     this.port = null;
     this.onEvent = () => {};
     this.onDisconnect = () => {};
@@ -362,10 +369,13 @@ class SerialTransport {
 
   async connect() {
     if (!navigator.serial) throw new Error(t('err.noSerial'));
+    const bt = [PYBRICKS_RFCOMM_UUID, SPP_UUID];
     this.port = await navigator.serial.requestPort(
-      this.kind === 'btc'
-        ? { filters: [{ bluetoothServiceClassId: SPP_UUID }], allowedBluetoothServiceClassIds: [SPP_UUID] }
-        : { filters: [{ usbVendorId: LEGO_USB_VID }] },
+      this.all
+        ? { allowedBluetoothServiceClassIds: bt }
+        : this.kind === 'btc'
+          ? { filters: bt.map((u) => ({ bluetoothServiceClassId: u })), allowedBluetoothServiceClassIds: bt }
+          : { filters: [{ usbVendorId: LEGO_USB_VID }] },
     );
     try {
       await this.port.open({ baudRate: 115200, bufferSize: 4096 });
@@ -514,8 +524,8 @@ export class PybricksHub extends EventTarget {
    *   usbold = 예전 Pybricks USB (EV3 펌웨어 v4.0)
    *   btc    = 클래식 블루투스 시리얼 (EV3 펌웨어 v4.1 이상, 컴퓨터에 먼저 페어링)
    */
-  async connect(kind) {
-    const t = kind === 'usb' || kind === 'btc' ? new SerialTransport(kind) : kind === 'usbold' ? new UsbTransport() : new BleTransport();
+  async connect(kind, opt = {}) {
+    const t = kind === 'usb' || kind === 'btc' ? new SerialTransport(kind, opt) : kind === 'usbold' ? new UsbTransport() : new BleTransport();
     t.onEvent = (dv) => this._handleEvent(dv);
     t.onDisconnect = () => {
       this.transport = null;

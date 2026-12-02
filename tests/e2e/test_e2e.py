@@ -109,7 +109,7 @@ async def main():
         await pg.click('#btnConnect'); await pg.wait_for_timeout(300)
         ok('허브 연결' in await pg.inner_text('#btnConnect') and not (await pg.evaluate('__hub.serial'))['open'], '연결 끊기 → 포트 닫힘')
 
-        print('[EV3 · 블루투스 시리얼 (펌웨어 4.1+, SPP)]')
+        print('[EV3 · 블루투스 시리얼 (펌웨어 4.1+, Pybricks RFCOMM)]')
         await pg.evaluate('__hub.cmds = []; __hub.started = null; __hub.stdin = ""; __hub.serialEmpty = true')
         await pg.select_option('#transportSelect', 'btc')
         await pg.click('#btnConnect'); await pg.wait_for_timeout(400)
@@ -117,7 +117,7 @@ async def main():
         await pg.evaluate('__hub.serialEmpty = false')
         await pg.click('#btnConnect'); await pg.wait_for_timeout(600)
         flt = await pg.evaluate('__hub.serialFilter')
-        ok('00001101-0000-1000-8000-00805f9b34fb' in flt and 'usbVendorId' not in flt, '블루투스 시리얼 포트(SPP) 로 검색: ' + flt[:90])
+        ok('"bluetoothServiceClassId":"c5f50101-8280-46da-89f4-6d8051e4aeef"' in flt and 'usbVendorId' not in flt, 'Pybricks RFCOMM 서비스 UUID(펌웨어 SDP 기록과 같음)로 검색: ' + flt[:110])
         sst = await pg.evaluate('__hub.serial')
         ok(sst['dtr'] and sst['subscribed'] and 'v4.1.3' in await term(), '연결·정보 읽기·이벤트 구독')
         await pg.click('#btnRun'); await pg.wait_for_timeout(3000)
@@ -126,6 +126,11 @@ async def main():
         ok(await pg.evaluate('!__hub.running'), '블루투스 정지')
         await pg.click('#btnConnect'); await pg.wait_for_timeout(300)
         ok(not (await pg.evaluate('__hub.serial'))['open'], '연결 끊기 → 포트 닫힘')
+
+        await pg.click('#btnConnect', modifiers=['Shift']); await pg.wait_for_timeout(600)
+        flt = await pg.evaluate('__hub.serialFilter')
+        ok('filters' not in flt and 'c5f50101' in flt, 'Shift + 허브 연결 = 거르지 않고 모든 포트 (Pybricks UUID 는 열 수 있게 허락): ' + flt[:90])
+        await pg.click('#btnConnect'); await pg.wait_for_timeout(300)
 
         print('[EV3 · 예전 USB (펌웨어 4.0)]')
         await pg.evaluate('__hub.cmds = []; __hub.started = null; __hub.stdin = ""')

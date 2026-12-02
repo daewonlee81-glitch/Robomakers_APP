@@ -11,7 +11,7 @@
 | 2 | Pybricks 펌웨어 + 워드블럭 | Blockly(zelos 렌더러, SPIKE 앱 스타일 색) 한국어 블록 → Pybricks 파이썬 → 브라우저에서 mpy-cross 컴파일 → 허브로 내려받아 실행 |
 | 3 | 파이썬 코드 보기 | 오른쪽 「파이썬」 탭. 실시간 변환, 복사, `.py` 저장, **직접 편집 후 실행** 가능. 한글 변수·함수 이름 그대로 사용 |
 | 4 | AI 카메라 (스켈레톤·손·사물·색) | MediaPipe(브라우저 내 계산). 손 제스처 7종·손 위치·손가락 수, 스켈레톤(손 들기, 양팔 벌림, 몸 위치, 어깨 기울기), **사물 인식** 80종(위치·크기·확신도), **사물 학습** 5종(📸 누르고 있기로 사진 모으기, 내보내기/불러오기), **색 인식**(가운데 네모 색 10가지·RGB), **색 학습** 5가지(가운데 색을 학습해 화면에서 그 색 덩어리 위치·크기 추적). 값만 허브로 전송 |
-| 5 | EV3 · Prime · Essential | Prime·Essential = 블루투스(Web Bluetooth) 또는 USB, EV3 = USB 또는 블루투스. USB 는 Pybricks 펌웨어 4.1 이상의 **USB 시리얼(Web Serial, COBS 프레임)**. EV3 블루투스는 클래식 블루투스 시리얼(SPP, 펌웨어 4.1 이상, 컴퓨터에 먼저 페어링, 데스크톱 크롬·엣지 117+). EV3 펌웨어 4.0 은 「USB (펌웨어 4.0)」(WebUSB) |
+| 5 | EV3 · Prime · Essential | Prime·Essential = 블루투스(Web Bluetooth) 또는 USB, EV3 = USB 또는 블루투스. USB 는 Pybricks 펌웨어 4.1 이상의 **USB 시리얼(Web Serial, COBS 프레임)**. EV3 블루투스는 클래식 블루투스 RFCOMM 시리얼(Pybricks 서비스 UUID `c5f50101-…`, 펌웨어 4.1 이상, 컴퓨터에 먼저 페어링, 데스크톱 크롬·엣지 117+). EV3 펌웨어 4.0 은 「USB (펌웨어 4.0)」(WebUSB) |
 | 6 | 허스키렌즈 | `rm_husky.HuskyLens` — husky_spike_esp32 브리지(색 센서 위장)를 Pybricks 에서 읽음. 블록형/라인 추적형 모두 |
 | 7 | Xbox / PS 조종기 | `rm_pad.Gamepad` — ① 웹 중계(PC에 연결한 Xbox·PS 패드, EV3 포함) ② Xbox 직접 연결(SPIKE) ③ LMS-ESP32 BluePad32 |
 | + | 다국어 | 한국어 · English · 日本語 · 简体中文 · 繁體中文 · Español · ไทย — 블록·메뉴·메시지·예제·사용법·생성 코드 주석까지. 위쪽 언어 선택 (또는 주소 뒤 `?lang=ja`) |
@@ -225,12 +225,14 @@ lp.load_payload([v1, v2, v3, oid], 5)
 ## EV3 블루투스 연결 (v0.3.29)
 
 EV3 의 블루투스 칩(CC2560)은 클래식 블루투스만 있어 Web Bluetooth(BLE)로는 연결할 수 없습니다.
-Pybricks 펌웨어 4.1 부터 EV3 가 블루투스 시리얼 포트(SPP, RFCOMM 채널 1)로 USB 시리얼과 같은 COBS 프로토콜을 쓰므로,
+Pybricks 펌웨어 4.1 부터 EV3 가 RFCOMM 채널 1 에서 USB 시리얼과 같은 COBS 프로토콜을 씁니다. 표준 SPP(0x1101)가 아니라 Pybricks 전용 서비스 UUID `c5f50101-8280-46da-89f4-6d8051e4aeef` 로 알리므로(v0.3.31 에서 고침),
 Web Serial(데스크톱 크롬 117+)로 연결합니다. 안드로이드는 지원하지 않습니다.
 
 1. EV3 메뉴 → 설정 탭 → **Add new computer** (화면: “Connect with the Bluetooth menu on your computer”)
 2. 컴퓨터 블루투스 설정 → 기기 추가 → EV3 이름 선택 (처음 한 번만)
 3. EV3 화면 “Saved! Now connect…” → 에디터 연결 방식 **블루투스 (페어링)** → 허브 연결 → EV3 선택
+
+목록이 비면: 예전 펌웨어 때 페어링한 기록을 지우고 다시 페어링 (윈도우 장치 관리자에서 「기타 장치 → Pybricks」로 보여야 함). **Shift 를 누른 채 허브 연결**을 누르면 거르지 않고 모든 시리얼 포트를 보여 줍니다.
 
 ## 검증 결과 (v0.3.28 EV3 점검)
 

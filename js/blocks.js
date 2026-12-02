@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.30';
-import { t, cocoLabel } from './i18n.js?v=0.3.30';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.30';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.30';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.30';
+import { hub } from './hubs.js?v=0.3.31';
+import { t, cocoLabel } from './i18n.js?v=0.3.31';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.31';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.31';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.31';
 
 const G = python.pythonGenerator;
 const O = python.Order;

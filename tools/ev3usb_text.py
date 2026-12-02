@@ -3,14 +3,15 @@
 import json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEYS_RE = r"(?:transport\.usbOld|transport\.btc|err\.btcOpen|msg\.btcPair|err\.noSerial|help\.fw\.ev3\.body|b\.rm_color_is\.tip|b\.rm_display_text\.tip|warn\.ascii)"
+KEYS_RE = r"(?:transport\.usbOld|transport\.btc|err\.btcOpen|msg\.btcPair|msg\.usbEmpty|err\.noSerial|help\.fw\.ev3\.body|b\.rm_color_is\.tip|b\.rm_display_text\.tip|warn\.ascii)"
 LINK = '<a href="https://code.pybricks.com" target="_blank" rel="noopener">code.pybricks.com</a>'
 
 TEXT = {
 'ko': {
  'transport.btc': '블루투스 (페어링)',
  'err.btcOpen': '블루투스 포트를 열 수 없습니다. EV3 가 켜져 있고 다른 프로그램(Pybricks Code 등)이 연결 중이 아닌지 확인하세요.',
- 'msg.btcPair': '목록에 EV3 가 없으면 먼저 페어링하세요: EV3 메뉴 → 설정 → Add new computer → 컴퓨터의 블루투스 설정에서 EV3 추가 → 다시 허브 연결.',
+ 'msg.btcPair': '목록에 EV3 가 없으면: ① EV3 메뉴 → 설정 → Add new computer 로 페어링했는지 확인. ② 예전 펌웨어 때 페어링한 적이 있으면 컴퓨터 블루투스 설정에서 EV3 를 제거하고 다시 페어링 (윈도우 장치 관리자에서 「기타 장치 → Pybricks」로 보여야 함). ③ Shift 를 누른 채 「허브 연결」을 누르면 모든 시리얼 포트를 보여 줍니다.',
+ 'msg.usbEmpty': '목록에 허브가 없으면: USB 케이블과 허브 전원을 확인하세요. EV3 펌웨어가 4.0 이면 연결 방식 「USB (펌웨어 4.0)」을 쓰세요. Shift 를 누른 채 「허브 연결」을 누르면 모든 시리얼 포트를 보여 줍니다.',
  'transport.usbOld': 'USB (펌웨어 4.0)',
  'err.noSerial': '이 브라우저는 Web Serial 을 지원하지 않습니다. 컴퓨터의 크롬이나 엣지를 사용하세요.',
  'help.fw.ev3.body': f'<ol><li>{LINK} → 설정(⚙) → <b>Pybricks 펌웨어 설치</b> → EV3.</li><li>EV3 전원이 꺼진 상태에서 <b>오른쪽 버튼</b>을 누른 채 <b>가운데 버튼</b>을 누르면 화면에 “Updating…”이 나옵니다 (펌웨어 업데이트 모드).</li><li>USB 케이블로 연결하고 안내에 따라 설치합니다. ev3dev SD 카드가 꽂혀 있으면 빼 두세요.</li><li>이 에디터에서 EV3 는 <b>USB</b>로 연결합니다. 연결 목록에 EV3 가 보이지 않으면 연결 방식을 <b>USB (펌웨어 4.0)</b>로 바꿔 보세요 (펌웨어 4.1 부터 USB 연결 방식이 바뀌었습니다).</li><li><b>블루투스로 연결하려면</b> (펌웨어 4.1 이상, 컴퓨터의 크롬·엣지): ① EV3 메뉴에서 오른쪽 설정 탭 → <b>Add new computer</b> (화면에 “Connect with the Bluetooth menu on your computer”). ② 컴퓨터의 블루투스 설정 → 기기 추가 → EV3 이름(예: robot) 선택. ③ EV3 화면에 “Saved! Now connect…”가 나오면 이 에디터에서 연결 방식 <b>블루투스 (페어링)</b> → 허브 연결 → 목록에서 EV3 선택. 페어링은 처음 한 번만 하면 됩니다.</li></ol>',
@@ -21,7 +22,8 @@ TEXT = {
 'en': {
  'transport.btc': 'Bluetooth (paired)',
  'err.btcOpen': 'Could not open the Bluetooth port. Check that the EV3 is on and no other app (such as Pybricks Code) is connected to it.',
- 'msg.btcPair': "If the EV3 is not in the list, pair it first: EV3 menu → Settings → Add new computer → add the EV3 in your computer's Bluetooth settings → connect again.",
+ 'msg.btcPair': "If the EV3 is not listed: ① check it was paired via EV3 menu → Settings → Add new computer. ② If it was paired before with older firmware, remove it in the computer's Bluetooth settings and pair again (in Windows Device Manager it should appear as “Other devices → Pybricks”). ③ Hold Shift and click “Connect” to list every serial port.",
+ 'msg.usbEmpty': 'If the hub is not listed: check the USB cable and that the hub is on. With EV3 firmware 4.0, use “USB (firmware 4.0)”. Hold Shift and click “Connect” to list every serial port.',
  'transport.usbOld': 'USB (firmware 4.0)',
  'err.noSerial': 'This browser does not support Web Serial. Use Chrome or Edge on a computer.',
  'help.fw.ev3.body': f'<ol><li>{LINK} → Settings (⚙) → <b>Install Pybricks Firmware</b> → EV3.</li><li>With the EV3 off, hold the <b>right button</b> and press the <b>center button</b>. The screen shows “Updating…” (firmware update mode).</li><li>Connect the USB cable and follow the steps. Remove any ev3dev SD card first.</li><li>In this editor, EV3 connects by <b>USB</b>. If the EV3 does not appear in the list, switch the connection to <b>USB (firmware 4.0)</b> (firmware 4.1 changed how USB connects).</li><li><b>To connect by Bluetooth</b> (firmware 4.1 or later, Chrome or Edge on a computer): ① On the EV3 menu, open the settings tab on the right → <b>Add new computer</b> (the screen shows “Connect with the Bluetooth menu on your computer”). ② On the computer, open Bluetooth settings → Add device → choose the EV3 name (e.g. robot). ③ When the EV3 shows “Saved! Now connect…”, choose <b>Bluetooth (paired)</b> here → Connect → pick the EV3. You only need to pair once.</li></ol>',
@@ -32,7 +34,8 @@ TEXT = {
 'ja': {
  'transport.btc': 'Bluetooth (ペアリング)',
  'err.btcOpen': 'Bluetooth ポートを開けません。EV3 の電源が入っていて、ほかのアプリ (Pybricks Code など) がつながっていないか確認してください。',
- 'msg.btcPair': '一覧に EV3 がないときは先にペアリングしてください: EV3 メニュー → 設定 → Add new computer → パソコンの Bluetooth 設定で EV3 を追加 → もう一度ハブ接続。',
+ 'msg.btcPair': '一覧に EV3 がないとき: ① EV3 メニュー → 設定 → Add new computer でペアリングしたか確認。② 古いファームウェアのときにペアリングしたことがあれば、パソコンの Bluetooth 設定で EV3 を削除してペアリングし直す (Windows のデバイス マネージャーで「ほかのデバイス → Pybricks」と表示されるはず)。③ Shift を押したまま「ハブ接続」を押すと、すべてのシリアルポートを表示します。',
+ 'msg.usbEmpty': '一覧にハブがないとき: USB ケーブルとハブの電源を確認してください。EV3 のファームウェアが 4.0 なら接続方法「USB (ファームウェア 4.0)」を使います。Shift を押したまま「ハブ接続」を押すと、すべてのシリアルポートを表示します。',
  'transport.usbOld': 'USB (ファームウェア 4.0)',
  'err.noSerial': 'このブラウザーは Web Serial に対応していません。パソコンの Chrome か Edge を使ってください。',
  'help.fw.ev3.body': f'<ol><li>{LINK} → 設定 (⚙) → <b>Pybricks ファームウェアをインストール</b> → EV3。</li><li>EV3 の電源が切れた状態で<b>右ボタン</b>を押したまま<b>中央ボタン</b>を押すと、画面に “Updating…” と出ます (ファームウェア更新モード)。</li><li>USB ケーブルでつなぎ、案内どおりにインストールします。ev3dev の SD カードは抜いておいてください。</li><li>このエディターでは EV3 は <b>USB</b> でつなぎます。一覧に EV3 が出ないときは、接続方法を <b>USB (ファームウェア 4.0)</b> に変えてみてください (ファームウェア 4.1 から USB のつなぎ方が変わりました)。</li><li><b>Bluetooth でつなぐには</b> (ファームウェア 4.1 以降、パソコンの Chrome・Edge): ① EV3 メニューの右の設定タブ → <b>Add new computer</b> (画面に “Connect with the Bluetooth menu on your computer”)。② パソコンの Bluetooth 設定 → デバイスの追加 → EV3 の名前 (例: robot) を選ぶ。③ EV3 に “Saved! Now connect…” と出たら、このエディターで接続方法 <b>Bluetooth (ペアリング)</b> → ハブ接続 → 一覧から EV3 を選ぶ。ペアリングは最初の 1 回だけです。</li></ol>',
@@ -43,7 +46,8 @@ TEXT = {
 'zh-CN': {
  'transport.btc': '蓝牙（配对）',
  'err.btcOpen': '无法打开蓝牙端口。请确认 EV3 已开机，且没有其他应用（如 Pybricks Code）正在连接。',
- 'msg.btcPair': '列表中没有 EV3 时请先配对：EV3 菜单 → 设置 → Add new computer → 在电脑的蓝牙设置中添加 EV3 → 再次连接主机。',
+ 'msg.btcPair': '列表中没有 EV3 时：① 确认已通过 EV3 菜单 → 设置 → Add new computer 配对。② 如果以前用旧固件配对过，请在电脑的蓝牙设置中删除 EV3 后重新配对（Windows 设备管理器中应显示为“其他设备 → Pybricks”）。③ 按住 Shift 点击“连接主机”会列出所有串口。',
+ 'msg.usbEmpty': '列表中没有主机时：请检查 USB 线和主机电源。EV3 固件为 4.0 时请使用“USB（固件 4.0）”。按住 Shift 点击“连接主机”会列出所有串口。',
  'transport.usbOld': 'USB（固件 4.0）',
  'err.noSerial': '此浏览器不支持 Web Serial。请在电脑上使用 Chrome 或 Edge。',
  'help.fw.ev3.body': f'<ol><li>{LINK} → 设置 (⚙) → <b>安装 Pybricks 固件</b> → EV3。</li><li>在 EV3 关机状态下按住<b>右键</b>再按<b>中间键</b>，屏幕会显示 “Updating…”（固件更新模式）。</li><li>用 USB 线连接并按提示安装。如插有 ev3dev SD 卡请先取出。</li><li>在本编辑器中 EV3 通过 <b>USB</b> 连接。如果列表中没有 EV3，请把连接方式改为 <b>USB（固件 4.0）</b>（固件 4.1 起 USB 连接方式有变化）。</li><li><b>用蓝牙连接</b>（固件 4.1 及以上，电脑上的 Chrome 或 Edge）：① 在 EV3 菜单右侧的设置页 → <b>Add new computer</b>（屏幕显示 “Connect with the Bluetooth menu on your computer”）。② 在电脑的蓝牙设置 → 添加设备 → 选择 EV3 的名称（如 robot）。③ EV3 显示 “Saved! Now connect…” 后，在本编辑器选择连接方式 <b>蓝牙（配对）</b> → 连接主机 → 在列表中选 EV3。只需配对一次。</li></ol>',
@@ -54,7 +58,8 @@ TEXT = {
 'zh-TW': {
  'transport.btc': '藍牙（配對）',
  'err.btcOpen': '無法開啟藍牙連接埠。請確認 EV3 已開機，且沒有其他應用程式（如 Pybricks Code）正在連線。',
- 'msg.btcPair': '清單中沒有 EV3 時請先配對：EV3 選單 → 設定 → Add new computer → 在電腦的藍牙設定中新增 EV3 → 再次連線主機。',
+ 'msg.btcPair': '清單中沒有 EV3 時：① 確認已透過 EV3 選單 → 設定 → Add new computer 配對。② 如果以前用舊韌體配對過，請在電腦的藍牙設定中移除 EV3 後重新配對（Windows 裝置管理員中應顯示為「其他裝置 → Pybricks」）。③ 按住 Shift 點擊「連線主機」會列出所有序列埠。',
+ 'msg.usbEmpty': '清單中沒有主機時：請檢查 USB 線和主機電源。EV3 韌體為 4.0 時請使用「USB（韌體 4.0）」。按住 Shift 點擊「連線主機」會列出所有序列埠。',
  'transport.usbOld': 'USB（韌體 4.0）',
  'err.noSerial': '此瀏覽器不支援 Web Serial。請在電腦上使用 Chrome 或 Edge。',
  'help.fw.ev3.body': f'<ol><li>{LINK} → 設定 (⚙) → <b>安裝 Pybricks 韌體</b> → EV3。</li><li>在 EV3 關機狀態下按住<b>右鍵</b>再按<b>中間鍵</b>，螢幕會顯示 「Updating…」（韌體更新模式）。</li><li>用 USB 線連線並按提示安裝。如插有 ev3dev SD 卡請先取出。</li><li>在本編輯器中 EV3 透過 <b>USB</b> 連線。如果清單中沒有 EV3，請把連線方式改為 <b>USB（韌體 4.0）</b>（韌體 4.1 起 USB 連線方式有變化）。</li><li><b>用藍牙連線</b>（韌體 4.1 以上，電腦上的 Chrome 或 Edge）：① 在 EV3 選單右側的設定頁 → <b>Add new computer</b>（螢幕顯示 「Connect with the Bluetooth menu on your computer」）。② 在電腦的藍牙設定 → 新增裝置 → 選擇 EV3 的名稱（如 robot）。③ EV3 顯示 「Saved! Now connect…」 後，在本編輯器選擇連線方式 <b>藍牙（配對）</b> → 連線主機 → 在清單中選 EV3。只需配對一次。</li></ol>',
@@ -65,7 +70,8 @@ TEXT = {
 'es': {
  'transport.btc': 'Bluetooth (emparejado)',
  'err.btcOpen': 'No se pudo abrir el puerto Bluetooth. Comprueba que el EV3 esté encendido y que ninguna otra app (como Pybricks Code) esté conectada.',
- 'msg.btcPair': 'Si el EV3 no aparece en la lista, emparéjalo primero: menú del EV3 → Ajustes → Add new computer → añade el EV3 en los ajustes Bluetooth del ordenador → vuelve a conectar.',
+ 'msg.btcPair': 'Si el EV3 no aparece: ① comprueba que lo emparejaste con menú del EV3 → Ajustes → Add new computer. ② Si lo emparejaste antes con un firmware antiguo, quítalo en los ajustes Bluetooth del ordenador y vuelve a emparejarlo (en el Administrador de dispositivos de Windows debe verse como «Otros dispositivos → Pybricks»). ③ Mantén Shift y pulsa «Conectar» para ver todos los puertos serie.',
+ 'msg.usbEmpty': 'Si el hub no aparece: revisa el cable USB y que el hub esté encendido. Con firmware 4.0 del EV3, usa «USB (firmware 4.0)». Mantén Shift y pulsa «Conectar» para ver todos los puertos serie.',
  'transport.usbOld': 'USB (firmware 4.0)',
  'err.noSerial': 'Este navegador no admite Web Serial. Usa Chrome o Edge en un ordenador.',
  'help.fw.ev3.body': f'<ol><li>{LINK} → Ajustes (⚙) → <b>Instalar firmware Pybricks</b> → EV3.</li><li>Con el EV3 apagado, mantén pulsado el <b>botón derecho</b> y pulsa el <b>botón central</b>. La pantalla muestra “Updating…” (modo de actualización).</li><li>Conecta el cable USB y sigue los pasos. Retira antes cualquier tarjeta SD de ev3dev.</li><li>En este editor, el EV3 se conecta por <b>USB</b>. Si el EV3 no aparece en la lista, cambia la conexión a <b>USB (firmware 4.0)</b> (el firmware 4.1 cambió la forma de conectar por USB).</li><li><b>Para conectar por Bluetooth</b> (firmware 4.1 o posterior, Chrome o Edge en un ordenador): ① En el menú del EV3, abre la pestaña de ajustes a la derecha → <b>Add new computer</b> (la pantalla muestra “Connect with the Bluetooth menu on your computer”). ② En el ordenador, abre los ajustes Bluetooth → Añadir dispositivo → elige el nombre del EV3 (p. ej. robot). ③ Cuando el EV3 muestre “Saved! Now connect…”, elige aquí <b>Bluetooth (emparejado)</b> → Conectar → elige el EV3. Solo hay que emparejar una vez.</li></ol>',
@@ -76,7 +82,8 @@ TEXT = {
 'th': {
  'transport.btc': 'บลูทูธ (จับคู่)',
  'err.btcOpen': 'เปิดพอร์ตบลูทูธไม่ได้ ตรวจว่า EV3 เปิดอยู่และไม่มีแอปอื่น (เช่น Pybricks Code) เชื่อมต่ออยู่',
- 'msg.btcPair': 'ถ้าไม่เห็น EV3 ในรายการ ให้จับคู่ก่อน: เมนู EV3 → การตั้งค่า → Add new computer → เพิ่ม EV3 ในการตั้งค่าบลูทูธของคอมพิวเตอร์ → เชื่อมต่ออีกครั้ง',
+ 'msg.btcPair': 'ถ้าไม่เห็น EV3 ในรายการ: ① ตรวจว่าจับคู่ผ่านเมนู EV3 → การตั้งค่า → Add new computer แล้ว ② ถ้าเคยจับคู่ตอนใช้เฟิร์มแวร์เก่า ให้ลบ EV3 ในการตั้งค่าบลูทูธของคอมพิวเตอร์แล้วจับคู่ใหม่ (ใน Device Manager ของ Windows ควรเห็นเป็น «Other devices → Pybricks») ③ กด Shift ค้างแล้วคลิก «เชื่อมต่อ» เพื่อดูพอร์ตอนุกรมทั้งหมด',
+ 'msg.usbEmpty': 'ถ้าไม่เห็นฮับในรายการ: ตรวจสาย USB และว่าเปิดฮับแล้ว ถ้า EV3 ใช้เฟิร์มแวร์ 4.0 ให้ใช้ «USB (เฟิร์มแวร์ 4.0)» กด Shift ค้างแล้วคลิก «เชื่อมต่อ» เพื่อดูพอร์ตอนุกรมทั้งหมด',
  'transport.usbOld': 'USB (เฟิร์มแวร์ 4.0)',
  'err.noSerial': 'เบราว์เซอร์นี้ไม่รองรับ Web Serial ใช้ Chrome หรือ Edge บนคอมพิวเตอร์',
  'help.fw.ev3.body': f'<ol><li>{LINK} → การตั้งค่า (⚙) → <b>ติดตั้งเฟิร์มแวร์ Pybricks</b> → EV3</li><li>ขณะปิด EV3 ให้กด<b>ปุ่มขวา</b>ค้างไว้แล้วกด<b>ปุ่มกลาง</b> หน้าจอจะแสดง “Updating…” (โหมดอัปเดตเฟิร์มแวร์)</li><li>เสียบสาย USB แล้วทำตามขั้นตอน ถอดการ์ด SD ของ ev3dev ออกก่อน</li><li>ในเอดิเตอร์นี้ EV3 เชื่อมต่อผ่าน <b>USB</b> ถ้าไม่เห็น EV3 ในรายการ ให้เปลี่ยนวิธีเชื่อมต่อเป็น <b>USB (เฟิร์มแวร์ 4.0)</b> (ตั้งแต่เฟิร์มแวร์ 4.1 วิธีเชื่อมต่อ USB เปลี่ยนไป)</li><li><b>เชื่อมต่อด้วยบลูทูธ</b> (เฟิร์มแวร์ 4.1 ขึ้นไป, Chrome หรือ Edge บนคอมพิวเตอร์): ① ในเมนู EV3 เปิดแท็บการตั้งค่าทางขวา → <b>Add new computer</b> (หน้าจอแสดง “Connect with the Bluetooth menu on your computer”) ② บนคอมพิวเตอร์ เปิดการตั้งค่าบลูทูธ → เพิ่มอุปกรณ์ → เลือกชื่อ EV3 (เช่น robot) ③ เมื่อ EV3 แสดง “Saved! Now connect…” ให้เลือก <b>บลูทูธ (จับคู่)</b> ที่นี่ → เชื่อมต่อ → เลือก EV3 จับคู่แค่ครั้งแรกครั้งเดียว</li></ol>',
