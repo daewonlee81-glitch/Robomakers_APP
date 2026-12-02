@@ -1,5 +1,5 @@
 {
-"version": "0.3.29",
+"version": "0.3.30",
 "files": [
 "./",
 "index.html",
@@ -90,6 +90,9 @@
 "vendor/blockly/msg/zh-hant.js",
 "vendor/blockly/python_compressed.js",
 "vendor/mpy-cross/mpy-cross-v6.js",
-"vendor/mpy-cross/mpy-cross-v6.wasm"
+"vendor/mpy-cross/mpy-cross-v6.wasm",
+"vendor/multiselect/multiselect.js",
+"vendor/multiselect/select.svg",
+"vendor/multiselect/unselect.svg"
 ]
 }

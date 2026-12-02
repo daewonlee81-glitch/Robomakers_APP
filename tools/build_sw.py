@@ -3,7 +3,7 @@
 
     python3 tools/build_sw.py        (tools/set_version.py 가 함께 실행합니다)
 
-넣는 것: index.html · manifest · css · js(언어 포함) · hublib · esp32 · img · vendor/blockly · vendor/mpy-cross
+넣는 것: index.html · manifest · css · js(언어 포함) · hublib · esp32 · img · vendor/blockly · vendor/mpy-cross · vendor/multiselect
 빼는 것: vendor/web-llm (AI 튜터를 켤 때만 받음, 약 7 MB) · tests · tools · 문서
 """
 import json
@@ -22,7 +22,7 @@ except Exception:
     tracked = None
 
 files = ['./', 'index.html', 'manifest.webmanifest']
-for d in ['css', 'js', 'hublib', 'esp32', 'img', 'vendor/blockly', 'vendor/mpy-cross']:
+for d in ['css', 'js', 'hublib', 'esp32', 'img', 'vendor/blockly', 'vendor/mpy-cross', 'vendor/multiselect']:
     for f in sorted((ROOT / d).rglob('*')):
         if (f.is_file() and not f.name.startswith('.') and f.suffix not in ('.md', '.txt', '.pyc') and f.name != 'LICENSE'
                 and '__pycache__' not in f.parts

@@ -215,6 +215,13 @@ lp.load_payload([v1, v2, v3, oid], 5)
 
 수정하지 않아도 동작합니다 (이때는 mode0 을 따로 읽어 ID 를 얻습니다).
 
+## 여러 블록 선택 (v0.3.30)
+
+- **Shift 를 누른 채 블록 클릭** = 하나씩 더 선택 · **Shift 를 누른 채 빈 곳 끌기** = 상자 안 블록 모두 선택
+- 고른 블록은 함께 끌기, **Ctrl+C / Ctrl+V** 복사·붙여넣기(다른 탭의 에디터에도), **Delete** 삭제, 오른쪽 클릭 → 복제
+- 휴지통 위 단추를 켜면 Shift 없이 여러 개 선택 (태블릿·크롬북 터치)
+- MIT App Inventor 의 [workspace-multiselect](https://github.com/mit-cml/workspace-multiselect) 1.0.2 (Apache-2.0) 를 `vendor/multiselect` 에 그대로 넣음
+
 ## EV3 블루투스 연결 (v0.3.29)
 
 EV3 의 블루투스 칩(CC2560)은 클래식 블루투스만 있어 Web Bluetooth(BLE)로는 연결할 수 없습니다.

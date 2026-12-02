@@ -1,8 +1,8 @@
 // help.js — 사용 방법 팝업 + 버그 신고
 // 팝업은 아무 곳이나 클릭하면 닫힙니다 (링크·버튼·접기 제목은 제외).
-import { t, getLang } from './i18n.js?v=0.3.29';
-import { APP } from './config.js?v=0.3.29';
-import { getHubKey, hub } from './hubs.js?v=0.3.29';
+import { t, getLang } from './i18n.js?v=0.3.30';
+import { APP } from './config.js?v=0.3.30';
+import { getHubKey, hub } from './hubs.js?v=0.3.30';
 
 const SEEN = 'rm-help-seen-' + APP.version.split('.').slice(0, 2).join('.');
 
@@ -50,7 +50,7 @@ export function initHelp(ctx) {
           <div><h2 id="helpTitle">${t('help.title')}</h2><small>${t('help.version', APP.version)}</small></div>
         </div>
         <p class="help-close">${t('help.close')}</p>
-        <section class="help-quick"><h3>${t('help.quick.title')}</h3>${t('help.quick.body')}</section>
+        <section class="help-quick"><h3>${t('help.quick.title')}</h3>${t('help.quick.body')}<p class="help-tip">💡 ${t('ms.tip')}</p></section>
         <h3>${t('help.fw.title')}</h3>
         ${sec('fw.prime', true)}${sec('fw.essential')}${sec('fw.ev3')}
         <h3>${t('help.env.title')}</h3>

@@ -878,4 +878,10 @@ export default {
   "b.rm_color_is.tip": "Si eliges un color distinto de rojo, amarillo, verde, azul, blanco o ninguno (como negro o marrón), el sensor se configura para detectarlo también. Los colores cercanos pueden confundirse según la luz; prueba antes con tus objetos reales. El EV3 elige entre negro, azul, verde, amarillo, rojo, blanco y marrón. Un sensor distingue como máximo 7 colores más «ninguno» (límite del firmware).",
   "b.rm_display_text.tip": "La fuente de la pantalla del hub solo tiene letras inglesas, números y símbolos; las tildes y la ñ no se ven. Usa «imprimir» para verlas en la terminal.",
   "warn.ascii": "La pantalla del hub solo muestra letras inglesas, números y símbolos. Otros caracteres no aparecerán.",
+  "ms.copy": "Copiar",
+  "ms.copyN": "Copiar %1 bloques",
+  "ms.paste": "Pegar",
+  "ms.pasteN": "Pegar %1 elementos",
+  "ms.dupN": "Duplicar %1 bloques",
+  "ms.tip": "Seleccionar varios bloques: mantén Shift y haz clic en los bloques, o mantén Shift y arrastra en un espacio vacío para dibujar un recuadro. Muévelos juntos, copia y pega con Ctrl+C / Ctrl+V o bórralos con Supr.",
 };

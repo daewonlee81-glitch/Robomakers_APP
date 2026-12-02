@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.29';
-import { generatePython, teachNames } from './blocks.js?v=0.3.29';
-import { buildToolbox } from './toolbox.js?v=0.3.29';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.29';
-import { makeZip } from './zip.js?v=0.3.29';
-import { initHelp } from './help.js?v=0.3.29';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.29';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.29';
-import { WebGamepad } from './gamepad.js?v=0.3.29';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.29';
-import { HuskyMonitor } from './huskymon.js?v=0.3.29';
-import { initLearn } from './learn.js?v=0.3.29';
-import { initAiGuide } from './aiguide.js?v=0.3.29';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.29';
-import { initTutor } from './tutor.js?v=0.3.29';
-import { initPwa } from './pwa.js?v=0.3.29';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.30';
+import { generatePython, teachNames } from './blocks.js?v=0.3.30';
+import { buildToolbox } from './toolbox.js?v=0.3.30';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.30';
+import { makeZip } from './zip.js?v=0.3.30';
+import { initHelp } from './help.js?v=0.3.30';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.30';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.30';
+import { WebGamepad } from './gamepad.js?v=0.3.30';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.30';
+import { HuskyMonitor } from './huskymon.js?v=0.3.30';
+import { initLearn } from './learn.js?v=0.3.30';
+import { initAiGuide } from './aiguide.js?v=0.3.30';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.30';
+import { initTutor } from './tutor.js?v=0.3.30';
+import { initPwa } from './pwa.js?v=0.3.30';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -65,6 +65,49 @@ const workspace = Blockly.inject('blocklyDiv', {
   grid: { spacing: 28, length: 2, colour: '#DDE3EE', snap: true },
   move: { scrollbars: true, drag: true, wheel: false },
 });
+
+// ───────────────────────── 여러 블록 선택 ─────────────────────────
+// Shift 를 누른 채 블록 클릭 = 하나씩 더 선택 · Shift 를 누른 채 빈 곳 끌기 = 상자 안 블록 모두 선택
+// 선택한 블록들을 함께 끌기·복사(Ctrl+C)·붙여넣기(Ctrl+V)·삭제(Delete)·복제(오른쪽 클릭).
+// 휴지통 위 단추를 켜면 Shift 없이도 여러 개 선택 (태블릿·크롬북 터치용).
+// MIT App Inventor 의 workspace-multiselect 플러그인 (vendor/multiselect, Apache-2.0)
+for (const [k, v] of Object.entries({
+  CROSS_TAB_COPY: t('ms.copy'),
+  CROSS_TAB_COPY_X_BLOCKS: t('ms.copyN'),
+  CROSS_TAB_PASTE: t('ms.paste'),
+  CROSS_TAB_PASTE_X_ELEMENTS: t('ms.pasteN'),
+  DUPLICATE_X_BLOCKS: t('ms.dupN'),
+})) Blockly.Msg[k] = v;
+let multiselect = null;
+try {
+  if (window.Multiselect) {
+    multiselect = new window.Multiselect(workspace);
+    multiselect.init({
+      useDoubleClick: false,
+      bumpNeighbours: false,
+      multiFieldUpdate: false, // 같은 블록 여러 개를 골랐을 때 값 하나를 바꾸면 모두 바뀌는 기능 — 아이들에게 헷갈려 끔
+      workspaceAutoFocus: false, // 마우스만 올려도 블록 화면이 키 입력을 가져가면 파이썬 편집·입력칸이 불편
+      multiselectIcon: { hideIcon: false, weight: 3, enabledIcon: 'vendor/multiselect/select.svg', disabledIcon: 'vendor/multiselect/unselect.svg' },
+      multiSelectKeys: ['Shift'],
+      multiselectCopyPaste: { crossTab: true, menu: true }, // 다른 탭(다른 프로젝트)에도 붙여넣기
+    });
+  }
+} catch (e) {
+  console.warn('multiselect', e);
+}
+// 플러그인은 블록 화면에 키보드 초점이 있을 때만 Shift 를 알아챕니다. 위쪽 단추를 누른 뒤처럼
+// 초점이 다른 곳에 있어도 Shift 가 통하도록 문서 전체에서 넘겨 줍니다 (글을 쓰는 칸은 빼고).
+{
+  const typing = (el) => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  const inWs = () => workspace.getInjectionDiv().contains(document.activeElement);
+  document.addEventListener('keydown', (e) => {
+    if (multiselect && e.key === 'Shift' && !e.repeat && !typing(e.target) && !inWs()) multiselect.onKeyDown_?.(e);
+  });
+  document.addEventListener('keyup', (e) => {
+    if (multiselect && e.key === 'Shift' && !inWs()) multiselect.onKeyUp_?.(e);
+  });
+  window.addEventListener('blur', () => multiselect?.onKeyUp_?.({ key: 'Shift' }));
+}
 
 // ───────────────────────── 파이썬 보기 ─────────────────────────
 const codeView = $('#codeView');
@@ -190,7 +233,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.29');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.30');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -317,7 +360,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.29`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.30`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -924,7 +967,7 @@ renderColors();
 cam.modes = new Set(camModes());
 cam.onUpdate(cam);
 // 문제 확인·시험용 (브라우저 콘솔에서 rmDebug.cam 등)
-window.rmDebug = { popup, traceLine, watchSetup, setTrace: (ids) => (traceIds = ids), cam, hub: hubConn, workspace };
+window.rmDebug = { popup, traceLine, watchSetup, setTrace: (ids) => (traceIds = ids), cam, hub: hubConn, workspace, ms: multiselect };
 
 // ───────────────────────── 게임패드 ─────────────────────────
 const gpad = new WebGamepad();

@@ -877,4 +877,10 @@ export default {
   "b.rm_color_is.tip": "If you pick a color other than red, yellow, green, blue, white or none (such as black or brown), the sensor is set up to detect it too. Close colors can swap under different lighting, so test with your real objects first. EV3 chooses from black, blue, green, yellow, red, white and brown. One sensor can tell apart at most 7 colors plus none (firmware limit).",
   "b.rm_display_text.tip": "The hub screen font only has English letters, digits and symbols, so other scripts are not shown. Use “print” to show them in the terminal.",
   "warn.ascii": "The hub screen only shows English letters, digits and symbols. Other characters will not appear.",
+  "ms.copy": "Copy",
+  "ms.copyN": "Copy %1 blocks",
+  "ms.paste": "Paste",
+  "ms.pasteN": "Paste %1 items",
+  "ms.dupN": "Duplicate %1 blocks",
+  "ms.tip": "Select several blocks: hold Shift and click blocks, or hold Shift and drag on empty space to draw a box. Move them together, copy and paste with Ctrl+C / Ctrl+V, or delete with Delete.",
 };
