@@ -2,7 +2,7 @@
 // 프로토콜 출처: github.com/pybricks/pybricks-code (MIT), Pybricks Profile v1.2 ~ v1.5
 
 /* global MpyCross */
-import { t } from './i18n.js?v=0.3.28';
+import { t } from './i18n.js?v=0.3.29';
 
 export const PYBRICKS_SERVICE = 'c5f50001-8280-46da-89f4-6d8051e4aeef';
 const PYBRICKS_CMD_EVENT = 'c5f50002-8280-46da-89f4-6d8051e4aeef';
@@ -36,7 +36,7 @@ function verGte(v, want) {
 
 // ───────────────────────── 컴파일러 ─────────────────────────
 
-let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.28', import.meta.url).href;
+let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.29', import.meta.url).href;
 
 /** 파이썬 소스 하나를 .mpy 로 컴파일 */
 export function compileMpy(fileName, source) {
@@ -341,11 +341,15 @@ const SER_SUBSCRIBE = 1, SER_COMMAND = 2, SER_READ = 3;
 const SER_IN_RESPONSE = 1, SER_IN_EVENT = 2, SER_IN_READ_REPLY = 3;
 const SER_GATT = 1, SER_PYBRICKS = 2;
 export const LEGO_USB_VID = 0x0694;
+// EV3 블루투스: 클래식 블루투스 시리얼 포트(SPP, RFCOMM 채널 1) — 펌웨어 4.1 부터, USB 시리얼과 같은 COBS 프로토콜.
+// 브라우저(데스크톱 크롬 117+)는 컴퓨터에 먼저 페어링된 기기만 보여 줍니다.
+export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
 export { cobsEncode, cobsDecode };
 
 class SerialTransport {
-  constructor() {
-    this.kind = 'usb';
+  /** @param {'usb'|'btc'} kind  usb = USB 시리얼, btc = 클래식 블루투스(SPP, EV3) */
+  constructor(kind = 'usb') {
+    this.kind = kind;
     this.port = null;
     this.onEvent = () => {};
     this.onDisconnect = () => {};
@@ -358,11 +362,15 @@ class SerialTransport {
 
   async connect() {
     if (!navigator.serial) throw new Error(t('err.noSerial'));
-    this.port = await navigator.serial.requestPort({ filters: [{ usbVendorId: LEGO_USB_VID }] });
+    this.port = await navigator.serial.requestPort(
+      this.kind === 'btc'
+        ? { filters: [{ bluetoothServiceClassId: SPP_UUID }], allowedBluetoothServiceClassIds: [SPP_UUID] }
+        : { filters: [{ usbVendorId: LEGO_USB_VID }] },
+    );
     try {
       await this.port.open({ baudRate: 115200, bufferSize: 4096 });
     } catch (e) {
-      throw new Error(t('err.usbBusy'));
+      throw new Error(t(this.kind === 'btc' ? 'err.btcOpen' : 'err.usbBusy'));
     }
     // 허브는 DTR 이 켜지면 「앱이 포트를 열었다」고 봅니다.
     try { await this.port.setSignals({ dataTerminalReady: true }); } catch (e) { /* 일부 드라이버는 지원 안 함 */ }
@@ -370,10 +378,8 @@ class SerialTransport {
     navigator.serial.addEventListener('disconnect', this._onUnplug);
     this.writer = this.port.writable.getWriter();
     this._readLoop();
-    const read = async (svc, id) => {
-      const v = await this._request(svc, id);
-      return v;
-    };
+    // 블루투스는 연결을 맺는 데 시간이 더 걸려 첫 읽기를 넉넉히 기다림
+    const read = (svc, id) => this._request(svc, id, this.kind === 'btc' ? 8000 : 2000);
     const info = {};
     info.firmware = dec.decode(await read(SER_GATT, FW_REV));
     info.name = dec.decode(await read(SER_GATT, DEVICE_NAME)) || 'Pybricks Hub';
@@ -455,8 +461,8 @@ class SerialTransport {
     });
   }
 
-  async _request(svc, id) {
-    const done = this._wait('_read', { key: svc | ((id & 0xff) << 8) | ((id >> 8) << 16) }, 2000);
+  async _request(svc, id, ms = 2000) {
+    const done = this._wait('_read', { key: svc | ((id & 0xff) << 8) | ((id >> 8) << 16) }, ms);
     await this._sendFrame(SER_READ, new Uint8Array([svc, id & 0xff, id >> 8]));
     return done;
   }
@@ -466,7 +472,7 @@ class SerialTransport {
     const msg = new Uint8Array(bytes.length + 1);
     msg[0] = this._tag;
     msg.set(bytes, 1);
-    const done = this._wait('_cmd', { tag: this._tag }, 2000);
+    const done = this._wait('_cmd', { tag: this._tag }, this.kind === 'btc' ? 4000 : 2000);
     await this._sendFrame(SER_COMMAND, msg);
     await done;
   }
@@ -506,9 +512,10 @@ export class PybricksHub extends EventTarget {
    * @param {'ble'|'usb'|'usbold'} kind
    *   usb    = USB 시리얼 (펌웨어 v4.1 이상, EV3·SPIKE)
    *   usbold = 예전 Pybricks USB (EV3 펌웨어 v4.0)
+   *   btc    = 클래식 블루투스 시리얼 (EV3 펌웨어 v4.1 이상, 컴퓨터에 먼저 페어링)
    */
   async connect(kind) {
-    const t = kind === 'usb' ? new SerialTransport() : kind === 'usbold' ? new UsbTransport() : new BleTransport();
+    const t = kind === 'usb' || kind === 'btc' ? new SerialTransport(kind) : kind === 'usbold' ? new UsbTransport() : new BleTransport();
     t.onEvent = (dv) => this._handleEvent(dv);
     t.onDisconnect = () => {
       this.transport = null;

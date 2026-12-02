@@ -154,7 +154,11 @@
     };
     return port;
   }
-  Object.defineProperty(navigator, 'serial', { value: { async requestPort(o) { H.serialFilter = JSON.stringify(o); ser = serialPort(); H.serial = ser.st; return ser; }, addEventListener() {}, removeEventListener() {} } });
+  Object.defineProperty(navigator, 'serial', { value: { async requestPort(o) {
+    H.serialFilter = JSON.stringify(o);
+    if (H.serialEmpty) { const e = new Error('No port selected by the user.'); e.name = 'NotFoundError'; throw e; } // 목록이 비어 닫음
+    ser = serialPort(); H.serial = ser.st; return ser;
+  }, addEventListener() {}, removeEventListener() {} } });
 
   // ── 게임패드 (PS5 처럼) ──
   const btn = (p) => ({ pressed: p, value: p ? 1 : 0 });
