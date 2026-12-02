@@ -16,5 +16,7 @@ class StopWatch:
     def resume(self): pass
 def run_task(task=None): return None
 def multitask(*a, race=False): return None
-def read_input_byte(last=False, chr=False): return None
+_INPUT = list(__import__("os").environ.get("EV3_STDIN", "").encode())   # 시험용 입력 (rm_link 프레임)
+def read_input_byte(last=False, chr=False):
+    return _INPUT.pop(0) if _INPUT else None
 def hub_menu(*a): raise NotImplementedError("hub_menu disabled on EV3")

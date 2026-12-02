@@ -12,7 +12,13 @@ import math, random, select
 import struct, types
 sys.modules["ustruct"] = struct
 sys.modules.setdefault("micropython", types.SimpleNamespace(const=lambda x: x))
-sys.modules["umath"] = math; sys.modules["urandom"] = random; sys.modules["usys"] = sys; sys.modules["uselect"] = select
+# 실제 EV3 (Pybricks 4): poll.register(stdin) → OverflowError: small int overflow
+class _EV3Poll:
+    def register(self, *a): raise OverflowError("small int overflow")
+    def poll(self, *a): return []
+_sel = types.SimpleNamespace(poll=_EV3Poll)
+sys.modules["select"] = _sel
+sys.modules["umath"] = math; sys.modules["urandom"] = random; sys.modules["usys"] = sys; sys.modules["uselect"] = _sel
 class RawStdin:
     def fileno(self): return 0
     def read(self, n=1): return os.read(0, n).decode()

@@ -18,8 +18,21 @@ except ImportError:  # 예전 Pybricks (u- 접두사 모듈)
     from uselect import poll
 from pybricks.tools import StopWatch
 
-_poll = poll()
-_poll.register(stdin)
+# 입력 한 글자 읽기 (없으면 None).
+# EV3 의 Pybricks 는 poll.register(stdin) 에서 「OverflowError: small int overflow」가 나므로
+# (큰 정수가 없는 빌드 + 높은 메모리 주소) 그때는 pybricks.tools.read_input_byte 를 씁니다.
+try:
+    _poll = poll()
+    _poll.register(stdin)
+
+    def _getc():
+        return stdin.read(1) if _poll.poll(0) else None
+except Exception:
+    from pybricks.tools import read_input_byte
+
+    def _getc():
+        b = read_input_byte()
+        return None if b is None else chr(b)
 _buf = []
 _data = {}
 _time = {}
@@ -32,9 +45,11 @@ TIMEOUT = 1500
 def update():
     global _buf
     n = 0
-    while n < 256 and _poll.poll(0):
+    while n < 256:
+        c = _getc()
+        if c is None:
+            break
         n += 1
-        c = stdin.read(1)
         if c == "\n":
             line = "".join(_buf)
             _buf = []
