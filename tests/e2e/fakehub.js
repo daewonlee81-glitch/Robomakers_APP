@@ -120,7 +120,18 @@
     H.notify = (bytes) => { if (st.open && st.subscribed) send(2, bytes); };
     const port = {
       st,
-      async open() { st.open = true; },
+      info: {},
+      getInfo() { return this.info; },
+      async open() {
+        // 실패 흉내: openFail 번만큼 NetworkError, 표준 SPP COM 포트를 고른 경우는 늘 실패
+        if (H.serialPickSpp || (H.serialOpenFail || 0) > 0) {
+          if (!H.serialPickSpp) H.serialOpenFail--;
+          H.serialOpenTries = (H.serialOpenTries || 0) + 1;
+          const e = new Error('Failed to open serial port.'); e.name = 'NetworkError'; throw e;
+        }
+        H.serialOpenTries = (H.serialOpenTries || 0) + 1;
+        st.open = true;
+      },
       async setSignals(sig) { if ('dataTerminalReady' in sig) st.dtr = sig.dataTerminalReady; },
       async close() { st.open = false; st.subscribed = false; ctrl?.close(); },
       readable: new ReadableStream({ start(c) { ctrl = c; } }),
@@ -157,7 +168,11 @@
   Object.defineProperty(navigator, 'serial', { value: { async requestPort(o) {
     H.serialFilter = JSON.stringify(o);
     if (H.serialEmpty) { const e = new Error('No port selected by the user.'); e.name = 'NotFoundError'; throw e; } // 목록이 비어 닫음
-    ser = serialPort(); H.serial = ser.st; return ser;
+    ser = serialPort(); H.serial = ser.st;
+    const bt = /bluetoothServiceClassId|allowedBluetooth/.test(H.serialFilter) && !/usbVendorId/.test(H.serialFilter);
+    ser.info = H.serialPickSpp ? { bluetoothServiceClassId: '00001101-0000-1000-8000-00805f9b34fb' }
+      : bt ? { bluetoothServiceClassId: 'c5f50101-8280-46da-89f4-6d8051e4aeef' } : { usbVendorId: 0x0694, usbProductId: 0x0005 };
+    return ser;
   }, addEventListener() {}, removeEventListener() {} } });
 
   // ── 게임패드 (PS5 처럼) ──

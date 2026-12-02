@@ -3,13 +3,14 @@
 import json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEYS_RE = r"(?:transport\.usbOld|transport\.btc|err\.btcOpen|msg\.btcPair|msg\.usbEmpty|err\.noSerial|help\.fw\.ev3\.body|b\.rm_color_is\.tip|b\.rm_display_text\.tip|warn\.ascii)"
+KEYS_RE = r"(?:transport\.usbOld|transport\.btc|err\.btcOpen|err\.btcNotPybricks|msg\.btcPair|msg\.usbEmpty|err\.noSerial|help\.fw\.ev3\.body|b\.rm_color_is\.tip|b\.rm_display_text\.tip|warn\.ascii)"
 LINK = '<a href="https://code.pybricks.com" target="_blank" rel="noopener">code.pybricks.com</a>'
 
 TEXT = {
 'ko': {
  'transport.btc': '블루투스 (페어링)',
- 'err.btcOpen': '블루투스 포트를 열 수 없습니다. EV3 가 켜져 있고 다른 프로그램(Pybricks Code 등)이 연결 중이 아닌지 확인하세요.',
+ 'err.btcOpen': '블루투스 연결을 열 수 없습니다. EV3 가 켜져 있고 가까이 있는지, 다른 프로그램(Pybricks Code 등)이나 다른 컴퓨터가 연결 중이 아닌지 확인하세요. 계속 안 되면 컴퓨터 블루투스 설정에서 EV3 를 지우고 EV3 메뉴 → 설정 → Add new computer 로 다시 페어링하세요.',
+ 'err.btcNotPybricks': '고른 포트는 EV3 의 Pybricks 연결이 아닙니다 (윈도우가 블루투스용으로 만든 COM 포트는 열리지 않습니다). 목록에서 EV3 이름(Pybricks)을 고르세요. 목록에 없으면 컴퓨터 블루투스 설정에서 EV3 를 지우고 EV3 메뉴 → 설정 → Add new computer 로 다시 페어링하세요.',
  'msg.btcPair': '목록에 EV3 가 없으면: ① EV3 메뉴 → 설정 → Add new computer 로 페어링했는지 확인. ② 예전 펌웨어 때 페어링한 적이 있으면 컴퓨터 블루투스 설정에서 EV3 를 제거하고 다시 페어링 (윈도우 장치 관리자에서 「기타 장치 → Pybricks」로 보여야 함). ③ Shift 를 누른 채 「허브 연결」을 누르면 모든 시리얼 포트를 보여 줍니다.',
  'msg.usbEmpty': '목록에 허브가 없으면: USB 케이블과 허브 전원을 확인하세요. EV3 펌웨어가 4.0 이면 연결 방식 「USB (펌웨어 4.0)」을 쓰세요. Shift 를 누른 채 「허브 연결」을 누르면 모든 시리얼 포트를 보여 줍니다.',
  'transport.usbOld': 'USB (펌웨어 4.0)',
@@ -21,7 +22,8 @@ TEXT = {
 },
 'en': {
  'transport.btc': 'Bluetooth (paired)',
- 'err.btcOpen': 'Could not open the Bluetooth port. Check that the EV3 is on and no other app (such as Pybricks Code) is connected to it.',
+ 'err.btcOpen': "Could not open the Bluetooth connection. Check that the EV3 is on and nearby, and that no other app (such as Pybricks Code) or computer is connected to it. If it keeps failing, remove the EV3 in the computer's Bluetooth settings and pair again via EV3 menu → Settings → Add new computer.",
+ 'err.btcNotPybricks': "The chosen port is not the EV3's Pybricks connection (COM ports that Windows creates for Bluetooth cannot be opened). Choose the EV3 name (Pybricks) in the list. If it is not listed, remove the EV3 in the computer's Bluetooth settings and pair again via EV3 menu → Settings → Add new computer.",
  'msg.btcPair': "If the EV3 is not listed: ① check it was paired via EV3 menu → Settings → Add new computer. ② If it was paired before with older firmware, remove it in the computer's Bluetooth settings and pair again (in Windows Device Manager it should appear as “Other devices → Pybricks”). ③ Hold Shift and click “Connect” to list every serial port.",
  'msg.usbEmpty': 'If the hub is not listed: check the USB cable and that the hub is on. With EV3 firmware 4.0, use “USB (firmware 4.0)”. Hold Shift and click “Connect” to list every serial port.',
  'transport.usbOld': 'USB (firmware 4.0)',
@@ -33,7 +35,8 @@ TEXT = {
 },
 'ja': {
  'transport.btc': 'Bluetooth (ペアリング)',
- 'err.btcOpen': 'Bluetooth ポートを開けません。EV3 の電源が入っていて、ほかのアプリ (Pybricks Code など) がつながっていないか確認してください。',
+ 'err.btcOpen': 'Bluetooth 接続を開けません。EV3 の電源が入っていて近くにあるか、ほかのアプリ (Pybricks Code など) やほかのパソコンがつながっていないか確認してください。それでもだめなら、パソコンの Bluetooth 設定で EV3 を削除し、EV3 メニュー → 設定 → Add new computer でペアリングし直してください。',
+ 'err.btcNotPybricks': '選んだポートは EV3 の Pybricks 接続ではありません (Windows が Bluetooth 用に作った COM ポートは開けません)。一覧から EV3 の名前 (Pybricks) を選んでください。一覧にないときは、パソコンの Bluetooth 設定で EV3 を削除し、EV3 メニュー → 設定 → Add new computer でペアリングし直してください。',
  'msg.btcPair': '一覧に EV3 がないとき: ① EV3 メニュー → 設定 → Add new computer でペアリングしたか確認。② 古いファームウェアのときにペアリングしたことがあれば、パソコンの Bluetooth 設定で EV3 を削除してペアリングし直す (Windows のデバイス マネージャーで「ほかのデバイス → Pybricks」と表示されるはず)。③ Shift を押したまま「ハブ接続」を押すと、すべてのシリアルポートを表示します。',
  'msg.usbEmpty': '一覧にハブがないとき: USB ケーブルとハブの電源を確認してください。EV3 のファームウェアが 4.0 なら接続方法「USB (ファームウェア 4.0)」を使います。Shift を押したまま「ハブ接続」を押すと、すべてのシリアルポートを表示します。',
  'transport.usbOld': 'USB (ファームウェア 4.0)',
@@ -45,7 +48,8 @@ TEXT = {
 },
 'zh-CN': {
  'transport.btc': '蓝牙（配对）',
- 'err.btcOpen': '无法打开蓝牙端口。请确认 EV3 已开机，且没有其他应用（如 Pybricks Code）正在连接。',
+ 'err.btcOpen': '无法打开蓝牙连接。请确认 EV3 已开机且在附近，并且没有其他应用（如 Pybricks Code）或其他电脑正在连接。仍然不行时，请在电脑的蓝牙设置中删除 EV3，再通过 EV3 菜单 → 设置 → Add new computer 重新配对。',
+ 'err.btcNotPybricks': '选择的端口不是 EV3 的 Pybricks 连接（Windows 为蓝牙创建的 COM 端口无法打开）。请在列表中选择 EV3 的名称（Pybricks）。如果列表中没有，请在电脑的蓝牙设置中删除 EV3，再通过 EV3 菜单 → 设置 → Add new computer 重新配对。',
  'msg.btcPair': '列表中没有 EV3 时：① 确认已通过 EV3 菜单 → 设置 → Add new computer 配对。② 如果以前用旧固件配对过，请在电脑的蓝牙设置中删除 EV3 后重新配对（Windows 设备管理器中应显示为“其他设备 → Pybricks”）。③ 按住 Shift 点击“连接主机”会列出所有串口。',
  'msg.usbEmpty': '列表中没有主机时：请检查 USB 线和主机电源。EV3 固件为 4.0 时请使用“USB（固件 4.0）”。按住 Shift 点击“连接主机”会列出所有串口。',
  'transport.usbOld': 'USB（固件 4.0）',
@@ -57,7 +61,8 @@ TEXT = {
 },
 'zh-TW': {
  'transport.btc': '藍牙（配對）',
- 'err.btcOpen': '無法開啟藍牙連接埠。請確認 EV3 已開機，且沒有其他應用程式（如 Pybricks Code）正在連線。',
+ 'err.btcOpen': '無法開啟藍牙連線。請確認 EV3 已開機且在附近，並且沒有其他應用程式（如 Pybricks Code）或其他電腦正在連線。仍然不行時，請在電腦的藍牙設定中移除 EV3，再透過 EV3 選單 → 設定 → Add new computer 重新配對。',
+ 'err.btcNotPybricks': '選擇的連接埠不是 EV3 的 Pybricks 連線（Windows 為藍牙建立的 COM 連接埠無法開啟）。請在清單中選擇 EV3 的名稱（Pybricks）。如果清單中沒有，請在電腦的藍牙設定中移除 EV3，再透過 EV3 選單 → 設定 → Add new computer 重新配對。',
  'msg.btcPair': '清單中沒有 EV3 時：① 確認已透過 EV3 選單 → 設定 → Add new computer 配對。② 如果以前用舊韌體配對過，請在電腦的藍牙設定中移除 EV3 後重新配對（Windows 裝置管理員中應顯示為「其他裝置 → Pybricks」）。③ 按住 Shift 點擊「連線主機」會列出所有序列埠。',
  'msg.usbEmpty': '清單中沒有主機時：請檢查 USB 線和主機電源。EV3 韌體為 4.0 時請使用「USB（韌體 4.0）」。按住 Shift 點擊「連線主機」會列出所有序列埠。',
  'transport.usbOld': 'USB（韌體 4.0）',
@@ -69,7 +74,8 @@ TEXT = {
 },
 'es': {
  'transport.btc': 'Bluetooth (emparejado)',
- 'err.btcOpen': 'No se pudo abrir el puerto Bluetooth. Comprueba que el EV3 esté encendido y que ninguna otra app (como Pybricks Code) esté conectada.',
+ 'err.btcOpen': 'No se pudo abrir la conexión Bluetooth. Comprueba que el EV3 esté encendido y cerca, y que ninguna otra app (como Pybricks Code) u ordenador esté conectado. Si sigue fallando, quita el EV3 en los ajustes Bluetooth del ordenador y vuelve a emparejarlo con menú del EV3 → Ajustes → Add new computer.',
+ 'err.btcNotPybricks': 'El puerto elegido no es la conexión Pybricks del EV3 (los puertos COM que Windows crea para Bluetooth no se pueden abrir). Elige el nombre del EV3 (Pybricks) en la lista. Si no aparece, quita el EV3 en los ajustes Bluetooth del ordenador y vuelve a emparejarlo con menú del EV3 → Ajustes → Add new computer.',
  'msg.btcPair': 'Si el EV3 no aparece: ① comprueba que lo emparejaste con menú del EV3 → Ajustes → Add new computer. ② Si lo emparejaste antes con un firmware antiguo, quítalo en los ajustes Bluetooth del ordenador y vuelve a emparejarlo (en el Administrador de dispositivos de Windows debe verse como «Otros dispositivos → Pybricks»). ③ Mantén Shift y pulsa «Conectar» para ver todos los puertos serie.',
  'msg.usbEmpty': 'Si el hub no aparece: revisa el cable USB y que el hub esté encendido. Con firmware 4.0 del EV3, usa «USB (firmware 4.0)». Mantén Shift y pulsa «Conectar» para ver todos los puertos serie.',
  'transport.usbOld': 'USB (firmware 4.0)',
@@ -81,7 +87,8 @@ TEXT = {
 },
 'th': {
  'transport.btc': 'บลูทูธ (จับคู่)',
- 'err.btcOpen': 'เปิดพอร์ตบลูทูธไม่ได้ ตรวจว่า EV3 เปิดอยู่และไม่มีแอปอื่น (เช่น Pybricks Code) เชื่อมต่ออยู่',
+ 'err.btcOpen': 'เปิดการเชื่อมต่อบลูทูธไม่ได้ ตรวจว่า EV3 เปิดอยู่และอยู่ใกล้ และไม่มีแอปอื่น (เช่น Pybricks Code) หรือคอมพิวเตอร์อื่นเชื่อมต่ออยู่ ถ้ายังไม่ได้ ให้ลบ EV3 ในการตั้งค่าบลูทูธของคอมพิวเตอร์แล้วจับคู่ใหม่ผ่านเมนู EV3 → การตั้งค่า → Add new computer',
+ 'err.btcNotPybricks': 'พอร์ตที่เลือกไม่ใช่การเชื่อมต่อ Pybricks ของ EV3 (พอร์ต COM ที่ Windows สร้างให้บลูทูธเปิดไม่ได้) เลือกชื่อ EV3 (Pybricks) ในรายการ ถ้าไม่มีในรายการ ให้ลบ EV3 ในการตั้งค่าบลูทูธของคอมพิวเตอร์แล้วจับคู่ใหม่ผ่านเมนู EV3 → การตั้งค่า → Add new computer',
  'msg.btcPair': 'ถ้าไม่เห็น EV3 ในรายการ: ① ตรวจว่าจับคู่ผ่านเมนู EV3 → การตั้งค่า → Add new computer แล้ว ② ถ้าเคยจับคู่ตอนใช้เฟิร์มแวร์เก่า ให้ลบ EV3 ในการตั้งค่าบลูทูธของคอมพิวเตอร์แล้วจับคู่ใหม่ (ใน Device Manager ของ Windows ควรเห็นเป็น «Other devices → Pybricks») ③ กด Shift ค้างแล้วคลิก «เชื่อมต่อ» เพื่อดูพอร์ตอนุกรมทั้งหมด',
  'msg.usbEmpty': 'ถ้าไม่เห็นฮับในรายการ: ตรวจสาย USB และว่าเปิดฮับแล้ว ถ้า EV3 ใช้เฟิร์มแวร์ 4.0 ให้ใช้ «USB (เฟิร์มแวร์ 4.0)» กด Shift ค้างแล้วคลิก «เชื่อมต่อ» เพื่อดูพอร์ตอนุกรมทั้งหมด',
  'transport.usbOld': 'USB (เฟิร์มแวร์ 4.0)',

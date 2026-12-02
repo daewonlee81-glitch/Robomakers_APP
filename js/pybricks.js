@@ -2,7 +2,7 @@
 // 프로토콜 출처: github.com/pybricks/pybricks-code (MIT), Pybricks Profile v1.2 ~ v1.5
 
 /* global MpyCross */
-import { t } from './i18n.js?v=0.3.31';
+import { t } from './i18n.js?v=0.3.32';
 
 export const PYBRICKS_SERVICE = 'c5f50001-8280-46da-89f4-6d8051e4aeef';
 const PYBRICKS_CMD_EVENT = 'c5f50002-8280-46da-89f4-6d8051e4aeef';
@@ -36,7 +36,7 @@ function verGte(v, want) {
 
 // ───────────────────────── 컴파일러 ─────────────────────────
 
-let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.31', import.meta.url).href;
+let wasmUrl = new URL('../vendor/mpy-cross/mpy-cross-v6.wasm?v=0.3.32', import.meta.url).href;
 
 /** 파이썬 소스 하나를 .mpy 로 컴파일 */
 export function compileMpy(fileName, source) {
@@ -369,18 +369,39 @@ class SerialTransport {
 
   async connect() {
     if (!navigator.serial) throw new Error(t('err.noSerial'));
+    // 목록에는 Pybricks 서비스만 (윈도우가 블루투스용으로 만든 표준 SPP COM 포트는 EV3 가 받지 않아 열리지 않음).
+    // Shift(all)일 때는 거르지 않되, 어떤 포트든 열 수 있게 두 서비스를 허락.
     const bt = [PYBRICKS_RFCOMM_UUID, SPP_UUID];
     this.port = await navigator.serial.requestPort(
       this.all
         ? { allowedBluetoothServiceClassIds: bt }
         : this.kind === 'btc'
-          ? { filters: bt.map((u) => ({ bluetoothServiceClassId: u })), allowedBluetoothServiceClassIds: bt }
+          ? { filters: [{ bluetoothServiceClassId: PYBRICKS_RFCOMM_UUID }], allowedBluetoothServiceClassIds: bt }
           : { filters: [{ usbVendorId: LEGO_USB_VID }] },
     );
-    try {
-      await this.port.open({ baudRate: 115200, bufferSize: 4096 });
-    } catch (e) {
-      throw new Error(t(this.kind === 'btc' ? 'err.btcOpen' : 'err.usbBusy'));
+    const pi = this.port.getInfo?.() || {};
+    const what = pi.bluetoothServiceClassId
+      ? (String(pi.bluetoothServiceClassId).toLowerCase() === PYBRICKS_RFCOMM_UUID ? 'Bluetooth Pybricks' : 'Bluetooth ' + pi.bluetoothServiceClassId)
+      : pi.usbVendorId != null
+        ? `USB ${pi.usbVendorId.toString(16).padStart(4, '0')}:${(pi.usbProductId ?? 0).toString(16).padStart(4, '0')}`
+        : '?';
+    this.portInfo = what;
+    // 블루투스는 처음 연결을 맺다가 시간이 걸려 실패하는 일이 있어 한 번 더 시도
+    let err = null;
+    for (let i = 0; i < (this.kind === 'btc' ? 2 : 1); i++) {
+      try {
+        await this.port.open({ baudRate: 115200, bufferSize: 4096 });
+        err = null;
+        break;
+      } catch (e) {
+        err = e;
+        await new Promise((r) => setTimeout(r, 800));
+      }
+    }
+    if (err) {
+      const detail = ` [${what} · ${err.name}: ${err.message}]`;
+      const notPb = pi.bluetoothServiceClassId && String(pi.bluetoothServiceClassId).toLowerCase() !== PYBRICKS_RFCOMM_UUID;
+      throw new Error(t(notPb ? 'err.btcNotPybricks' : this.kind === 'btc' ? 'err.btcOpen' : 'err.usbBusy') + detail);
     }
     // 허브는 DTR 이 켜지면 「앱이 포트를 열었다」고 봅니다.
     try { await this.port.setSignals({ dataTerminalReady: true }); } catch (e) { /* 일부 드라이버는 지원 안 함 */ }
