@@ -3,7 +3,7 @@
 // 허브에서 rm_status.run() 이 0.25초마다 보내는 「@ST:...」 줄을 읽어 표로 보여 줍니다.
 // 지금 프로그램(파이썬 코드)이 포트마다 무엇을 쓰는지도 읽어서, 실제 연결과 다르면 ⚠ 로 알려 줍니다.
 
-import { t } from './i18n.js?v=0.3.34';
+import { t } from './i18n.js?v=0.3.35';
 
 const ICON = { m: '⚙️', c: '🎨', u: '📏', f: '✋', g: '🧭', t: '👆', i: '📡', d: '❔', e: '📡', '-': '⬜' };
 
@@ -20,6 +20,9 @@ export function expectedPorts(code) {
   // DriveBase(motor_A, motor_B …) 는 Motor 줄에서 이미 잡힘
   return want;
 }
+
+const ST_COLORS = ['NONE', 'BLACK', 'WHITE', 'RED', 'YELLOW', 'GREEN', 'BLUE'];
+const ST_CSS = { NONE: 'transparent', BLACK: '#212121', WHITE: '#FFFFFF', RED: '#E53935', YELLOW: '#FDD835', GREEN: '#43A047', BLUE: '#1E88E5' };
 
 export class StatusMonitor {
   constructor(root, { hub, code }) {
@@ -71,7 +74,12 @@ export class StatusMonitor {
   _value(p) {
     switch (p.k) {
       case 'm': return t('st.v.motor', p.a, p.b);
-      case 'c': return t('st.v.color', p.a);
+      case 'c': {
+        // 색 번호 (rm_status._COLORS 순서 + 1) · 0 = 색을 못 읽는 장치(브리지 등)
+        const key = ST_COLORS[p.b - 1];
+        const col = key ? `<i class="dot" style="background:${ST_CSS[key]};border:1px solid #ccd"></i> <b>${t('o.color.' + key)}</b> · ` : '';
+        return col + t('st.v.color', p.a);
+      }
       case 'u': return p.a >= 2000 || p.a < 0 ? t('st.v.far') : t('st.v.dist', p.a);
       case 'f': return t('st.v.force', (p.a / 10).toFixed(1)) + (p.b ? ' · ' + t('st.v.pressed') : '');
       case 'g': return t('st.v.gyro', p.a);
@@ -124,7 +132,7 @@ export class StatusMonitor {
         <div class="st-pv">${L ? this._value(p) : ''}</div>
         ${w ? `<div class="st-pw">${t('st.uses', t('st.k.' + w.k))}</div>` : ''}
         ${warn ? `<div class="st-warn">⚠ ${warn}</div>` : ''}
-        ${p.k === 'c' && (!w || w.k === 'bridge') ? `<div class="st-pn2">${t('st.colorNote')}</div>` : ''}
+        ${p.k === 'c' && !p.b && (!w || w.k === 'bridge') ? `<div class="st-pn2">${t('st.colorNote')}</div>` : ''}
       </div>`;
     }
     html += '</div>';

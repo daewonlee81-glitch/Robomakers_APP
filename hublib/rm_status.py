@@ -4,15 +4,34 @@
 # 0.25초마다 한 줄을 출력하고, 에디터는 이 줄을 터미널에서 숨기고 표로 보여 줍니다.
 #
 #   @ST:<전압 mV>,<전류 mA>,<방향>,<앞뒤 기울기>,<좌우 기울기>|A=<종류>:<값1>:<값2>|B=...
-#   종류: m 모터(각도, 속도) · c 색 센서(반사값) · u 거리 센서(mm) · f 힘 센서(힘 0.1N, 눌림)
+#   종류: m 모터(각도, 속도) · c 색 센서(반사값, 색 번호: 0 모름 · 1 없음 2 검정 3 흰색 4 빨강 5 노랑 6 초록 7 파랑) · u 거리 센서(mm) · f 힘 센서(힘 0.1N, 눌림)
 #         e LMS-ESP32(워드블럭 ESP32 파일 · 센서 상태 비트) — 이때는 "@ES:..." 줄로 I2C 센서 값도 보냄
 #         g 자이로(EV3, 각도) · t 터치(EV3, 눌림) · i 적외선(EV3, 거리 %) · d 그 밖의 장치(장치 번호) · - 없음
 #         EV3 센서 포트에 EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지도 e · d 로 보임
 #
 # 빈 포트는 2초마다 하나씩 다시 살펴서, 실행 중에 꽂은 장치도 나타납니다.
 
-from pybricks.parameters import Port
+from pybricks.parameters import Port, Color
 from pybricks.tools import wait
+
+# 상태 탭에 보여 줄 색 (블록 기본 색 + 검정). 줄의 색 번호 = 이 순서 + 1
+_COLORS = (Color.NONE, Color.BLACK, Color.WHITE, Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE)
+
+
+def _color_setup(s):
+    try:
+        s.detectable_colors(_COLORS)
+    except Exception:
+        pass
+    return s
+
+
+def _color_id(s):
+    c = s.color()
+    for i in range(len(_COLORS)):
+        if c == _COLORS[i]:
+            return i + 1
+    return 0
 
 
 def _pup_probe(port):
@@ -59,7 +78,18 @@ def _bridge_probe(port, pup):
         except Exception:
             pass
     if i == 61:
-        # 색 센서 — 허스키렌즈·LMS-ESP32 브리지도 이 번호로 보일 수 있어 PUPDevice 로만 읽음
+        # 색 센서 — 진짜 색 센서(mode 5 = "RGB I")면 색·반사광을 함께 읽음 (둘 다 같은 모드라 깜빡이지 않음).
+        # 허스키렌즈·LMS-ESP32 브리지도 이 번호로 보일 수 있어, 아니거나 읽기에 실패하면 PUPDevice 로 반사값만
+        if pup:
+            try:
+                if d.info()["modes"][5][0].rstrip() == "RGB I":
+                    from pybricks.pupdevices import ColorSensor
+                    s = _color_setup(ColorSensor(port))
+                    _color_id(s)
+                    s.reflection()
+                    return ["c", s]
+            except Exception:
+                pass
         return ["c", d]
     return ["d", i]
 
@@ -75,7 +105,8 @@ def _ev3_probe(port, motor_port):
     for kind, cls in (("c", ColorSensor), ("u", UltrasonicSensor), ("g", GyroSensor),
                       ("i", InfraredSensor), ("t", TouchSensor)):
         try:
-            return [kind, cls(port)]
+            s = cls(port)
+            return [kind, _color_setup(s) if kind == "c" else s]
         except Exception:
             pass
     # EV3 센서가 아니면: EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지 (EV3 UART 센서처럼 보임)
@@ -86,10 +117,9 @@ def _read(kind, dev):
     if kind == "m":
         return dev.angle(), dev.speed()
     if kind == "c":
-        try:
-            return dev.reflection(), 0          # EV3 ColorSensor
-        except AttributeError:
-            return dev.read(1)[0], 0            # PUP 색 센서 (mode 1 = 반사값)
+        if hasattr(dev, "reflection"):
+            return dev.reflection(), _color_id(dev)   # 색 센서: 반사광 + 색
+        return dev.read(1)[0], 0                # PUPDevice (브리지일 수 있음): mode 1 = 반사값만
     if kind == "u":
         return dev.distance(), 0
     if kind == "f":

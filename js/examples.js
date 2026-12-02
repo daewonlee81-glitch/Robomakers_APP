@@ -1,6 +1,6 @@
 // examples.js — 예제 프로그램 (Blockly 직렬화 형식으로 조립)
 
-import { t } from './i18n.js?v=0.3.34';
+import { t } from './i18n.js?v=0.3.35';
 
 const N = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const T = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -120,6 +120,20 @@ export const EXAMPLES = {
           [B('rm_ai_teach_is', { N: '1' }), [h.display ? B('rm_display_number', {}, { NUM: N(1) }) : B('rm_light', { COLOR: 'GREEN' })]],
           [B('rm_ai_teach_is', { N: '2' }), [h.display ? B('rm_display_number', {}, { NUM: N(2) }) : B('rm_light', { COLOR: 'BLUE' })]],
         ], [h.display ? B('rm_display_clear') : B('rm_light_off')]),
+      ]),
+    ])),
+  },
+  posel: {
+    title: () => t('ex.posel'),
+    hubs: ['prime', 'essential', 'ev3'],
+    build: (h) => ws(start([
+      B('rm_drive_setup', { L: h.motorPorts[0], R: h.motorPorts[1], WD: 56, AT: 112, GYRO: false }),
+      forever([
+        ifElif([
+          [B('rm_ai_posel_is', { N: '1' }), [B('rm_drive_drive', {}, { SPEED: N(100), TURN: N(0) })]],
+          [B('rm_ai_posel_is', { N: '2' }), [B('rm_drive_drive', {}, { SPEED: N(0), TURN: N(-60) })]],
+          [B('rm_ai_posel_is', { N: '3' }), [B('rm_drive_drive', {}, { SPEED: N(0), TURN: N(60) })]],
+        ], [B('rm_drive_stop')]),
       ]),
     ])),
   },

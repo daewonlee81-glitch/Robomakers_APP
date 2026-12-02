@@ -1,4 +1,4 @@
-# rm_aicam.py — 웹 AI 카메라(손 제스처 · 스켈레톤) 값을 허브에서 읽기
+# rm_aicam.py — 웹 AI 카메라(손 제스처 · 스켈레톤 · 자세 학습 · 사물 · 색) 값을 허브에서 읽기
 #
 # 브라우저의 MediaPipe 가 계산한 결과를 rm_link 로 받습니다.
 # 좌표는 화면 기준 0~100 (왼쪽/위가 0) 입니다.
@@ -78,6 +78,21 @@ def shoulder_tilt():
 
 def arms_spread():
     return rm_link.get("P", 7) == 1
+
+
+# ---------- 자세 학습 ----------
+# Q: [학습한 자세 번호(0=사람 없음·학습 안 함), 확신도]
+
+def learned_pose():
+    return rm_link.get("Q", 0)
+
+
+def learned_pose_is(n):
+    return learned_pose() == n
+
+
+def learned_pose_conf():
+    return rm_link.get("Q", 1)
 
 
 # ---------- 사물 인식 (COCO 80종) ----------

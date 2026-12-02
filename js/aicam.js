@@ -1,5 +1,5 @@
 // aicam.js — 웹캠 AI 카메라 (MediaPipe)
-//   손 제스처 · 스켈레톤 · 사물 인식(COCO 80종) · 사물 학습(이미지 특징 + kNN) · 색 인식 · 색 학습(색 덩어리 추적)
+//   손 제스처 · 스켈레톤 · 자세 학습(관절 위치 + kNN) · 사물 인식(COCO 80종) · 사물 학습(이미지 특징 + kNN) · 색 인식 · 색 학습(색 덩어리 추적)
 // 계산은 모두 이 컴퓨터(브라우저) 안에서만 하고, 결과 숫자만 허브로 보낼 프레임으로 만듭니다.
 
 const MP_VERSION = '1.2.2';
@@ -45,6 +45,46 @@ export const COLOR_IDS = ['NONE', 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'CYAN', 'B
 export const COLOR_CSS = ['#888', '#E5484D', '#F76B15', '#FFC53D', '#30A46C', '#05A2C2', '#0090FF', '#8E4EC6', '#D6409F', '#FFFFFF', '#111111'];
 
 export const TEACH_CLASSES = 5;
+export const POSE_CLASSES = 5;
+const POSE_KEY = 'rm-posel-v1';
+// 자세 학습에 쓰는 관절 13개: 코 · 어깨 · 팔꿈치 · 손목 · 엉덩이 · 무릎 · 발목 (MediaPipe Pose 번호)
+const POSE_PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+
+/** 스켈레톤 → 자세 특징 26개 (두 어깨 가운데를 원점, 어깨 너비를 1 로 맞춘 관절 X·Y).
+ *  사람이 화면 어디에 있든 · 가깝든 멀든 같은 자세면 비슷한 숫자가 나옵니다.
+ *  안 보이는 관절(화면 밖 다리 등)은 「아래쪽 멀리」(0, 4)로 둡니다. X 는 화면에 보이는 대로(거울). */
+export function poseFeature(lm) {
+  if (!lm || lm.length < 29) return null;
+  const ls = lm[11], rs = lm[12];
+  if ((ls.visibility ?? 1) < 0.5 || (rs.visibility ?? 1) < 0.5) return null;
+  const cx = (ls.x + rs.x) / 2, cy = (ls.y + rs.y) / 2;
+  const sc = Math.max(Math.hypot(ls.x - rs.x, ls.y - rs.y), 0.02);
+  const f = new Float32Array(POSE_PTS.length * 2);
+  POSE_PTS.forEach((k, i) => {
+    const p = lm[k];
+    const ok = (p.visibility ?? 1) > 0.5 && p.x > -0.05 && p.x < 1.05 && p.y > -0.05 && p.y < 1.05;
+    f[i * 2] = ok ? Math.max(-4, Math.min(4, -(p.x - cx) / sc)) : 0;
+    f[i * 2 + 1] = ok ? Math.max(-4, Math.min(4, (p.y - cy) / sc)) : 4;
+  });
+  return f;
+}
+
+/** 가장 가까운 학습 자세 5개의 투표 → [번호(1~), 확신도 %]. 학습한 것이 없으면 [0, 0] */
+export function poseClassify(samples, f) {
+  const all = [];
+  samples.forEach((list, ci) => list.forEach((s) => {
+    let d = 0;
+    for (let i = 0; i < s.length && i < f.length; i++) d += (s[i] - f[i]) ** 2;
+    all.push([ci, d]);
+  }));
+  if (!all.length) return [0, 0];
+  all.sort((a, b) => a[1] - b[1]);
+  const k = Math.min(5, all.length);
+  const votes = new Array(samples.length).fill(0);
+  for (let i = 0; i < k; i++) votes[all[i][0]] += 1;
+  const best = votes.indexOf(Math.max(...votes));
+  return [best + 1, Math.round((votes[best] / k) * 100)];
+}
 export const COLOR_SLOTS = 5;
 const MAX_SAMPLES = 100;
 const TEACH_KEY = 'rm-teach-v1';
@@ -107,14 +147,17 @@ export class AICamera {
     this._lastTime = -1;
     this._turn = 0;
     this.recording = -1; // 학습 중인 사물 번호(0~4), -1 = 아님
+    this.poseRec = -1; // 학습 중인 자세 번호(0~4), -1 = 아님
     this.labelOf = (name) => name; // 화면에 쓸 사물 이름 (번역은 app.js 가 넣어 줌)
     this.teachNames = (i) => `#${i + 1}`;
+    this.poseNames = (i) => `#${i + 1}`;
     this._resetResults();
     this.small = document.createElement('canvas');
     this.small.width = 80;
     this.small.height = 60;
     this.sctx = this.small.getContext('2d', { willReadFrequently: true });
     this.teach = Array.from({ length: TEACH_CLASSES }, () => []);
+    this.poses = Array.from({ length: POSE_CLASSES }, () => []);
     this.colors = Array(COLOR_SLOTS).fill(null);
     this._loadSaved();
   }
@@ -124,6 +167,7 @@ export class AICamera {
     this.body = [0, 50, 50, 0, 0, 50, 0, 0];
     this.objects = [];
     this.taught = { id: 0, conf: 0 };
+    this.posed = { id: 0, conf: 0 };
     this.center = { id: 0, r: 0, g: 0, b: 0 };
     this.blobs = Array.from({ length: COLOR_SLOTS }, () => ({ seen: 0, x: 50, y: 50, size: 0 }));
     this._lastHandLm = null;
@@ -135,6 +179,8 @@ export class AICamera {
     try {
       const t = JSON.parse(localStorage.getItem(TEACH_KEY) || 'null');
       if (t) this.teach = t.map((c) => c.map(unpackEmb)).concat([[], [], [], [], []]).slice(0, TEACH_CLASSES);
+      const ps = JSON.parse(localStorage.getItem(POSE_KEY) || 'null');
+      if (ps) this.poses = this._fitPoses(ps);
       const c = JSON.parse(localStorage.getItem(COLOR_KEY) || 'null');
       if (c) this.colors = c.concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
     } catch (e) {
@@ -150,6 +196,24 @@ export class AICamera {
     }
   }
 
+  _fitPoses(ps) {
+    return (ps || []).map((c) => (c || []).map((s) => Float32Array.from(s))).concat(Array.from({ length: POSE_CLASSES }, () => [])).slice(0, POSE_CLASSES);
+  }
+
+  savePoses() {
+    try {
+      localStorage.setItem(POSE_KEY, JSON.stringify(this.poses.map((c) => c.map((s) => Array.from(s, (x) => Math.round(x * 1000) / 1000)))));
+    } catch (e) {
+      /* 저장 공간 부족 */
+    }
+  }
+
+  clearPoses(i) {
+    if (i == null) this.poses = Array.from({ length: POSE_CLASSES }, () => []);
+    else this.poses[i] = [];
+    this.savePoses();
+  }
+
   saveColors() {
     try {
       localStorage.setItem(COLOR_KEY, JSON.stringify(this.colors));
@@ -159,17 +223,22 @@ export class AICamera {
   }
 
   /** 학습 결과를 파일로 내보낼 데이터 */
-  exportData(names) {
-    return { app: 'robomakers-wordblock-ai', version: 1, names, teach: this.teach.map((c) => c.map(packEmb)), colors: this.colors };
+  exportData(names, poseNames) {
+    return {
+      app: 'robomakers-wordblock-ai', version: 1, names, teach: this.teach.map((c) => c.map(packEmb)), colors: this.colors,
+      poseNames, poses: this.poses.map((c) => c.map((s) => Array.from(s, (x) => Math.round(x * 1000) / 1000))),
+    };
   }
 
   importData(d) {
     if (!d || d.app !== 'robomakers-wordblock-ai') throw new Error('not a RoboMakers AI file');
     this.teach = (d.teach || []).map((c) => c.map(unpackEmb)).concat([[], [], [], [], []]).slice(0, TEACH_CLASSES);
     this.colors = (d.colors || []).concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
+    if (d.poses) this.poses = this._fitPoses(d.poses);
     this.saveTeach();
     this.saveColors();
-    return d.names || null;
+    this.savePoses();
+    return d;
   }
 
   clearTeach(i) {
@@ -216,12 +285,12 @@ export class AICamera {
     const v = await this._vision();
     const m = this.models;
     if (this.modes.has('hand') && !m.hand) m.hand = await this._make(v.GestureRecognizer, GESTURE_MODEL, { numHands: 1 });
-    if (this.modes.has('pose') && !m.pose) m.pose = await this._make(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
+    if ((this.modes.has('pose') || this.modes.has('posel')) && !m.pose) m.pose = await this._make(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
     if (this.modes.has('object') && !m.object) m.object = await this._make(v.ObjectDetector, OBJECT_MODEL, { scoreThreshold: 0.4, maxResults: 5 });
     if (this.modes.has('teach') && !m.teach) m.teach = await this._make(v.ImageEmbedder, EMBED_MODEL, { l2Normalize: true, quantize: false });
   }
 
-  /** @param {Iterable<string>} modes 'hand' 'pose' 'object' 'teach' 'color' */
+  /** @param {Iterable<string>} modes 'hand' 'pose' 'posel' 'object' 'teach' 'color' */
   async setModes(modes) {
     this.modes = new Set(modes);
     if (this.running) await this._load();
@@ -241,6 +310,7 @@ export class AICamera {
   stop() {
     this.running = false;
     this.recording = -1;
+    this.poseRec = -1;
     if (this.stream) {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
@@ -265,9 +335,11 @@ export class AICamera {
       }
       try {
         // 무거운 모델은 돌아가며 하나씩 (학습 사진을 모을 때는 학습 모델 우선)
-        const heavy = HEAVY.filter((k) => this.modes.has(k) && this.models[k]);
+        // 스켈레톤 · 자세 학습은 같은 pose 모델을 한 번만 씁니다
+        const heavy = HEAVY.filter((k) => (this.modes.has(k) || (k === 'pose' && this.modes.has('posel'))) && this.models[k]);
         let pick = heavy.length ? heavy[this._turn++ % heavy.length] : null;
         if (this.recording >= 0 && this.models.teach) pick = 'teach';
+        if (this.poseRec >= 0 && this.models.pose) pick = 'pose';
         if (pick === 'hand') this._hand(this.models.hand.recognizeForVideo(v, now));
         if (pick === 'pose') this._pose(this.models.pose.detectForVideo(v, now));
         if (pick === 'object') this._object(this.models.object.detectForVideo(v, now));
@@ -275,6 +347,7 @@ export class AICamera {
         if (this.modes.has('color')) this._color();
         if (!this.modes.has('hand')) this.hand = [0, 0, 50, 50, 0];
         if (!this.modes.has('pose')) this.body = [0, 50, 50, 0, 0, 50, 0, 0];
+        if (!this.modes.has('posel')) this.posed = { id: 0, conf: 0 };
         this._render();
       } catch (e) {
         console.warn(e);
@@ -308,6 +381,7 @@ export class AICamera {
   _pose(res) {
     const lm = res.landmarks && res.landmarks[0];
     this._lastPoseLm = lm || null;
+    this._poseLearn(lm);
     if (!lm) {
       this.body = [0, 50, 50, 0, 0, 50, 0, 0];
       return;
@@ -321,6 +395,29 @@ export class AICamera {
     const spread = vis(lw) && vis(rw) && Math.abs(lw.y - ls.y) < sw * 0.6 && Math.abs(rw.y - rs.y) < sw * 0.6 && Math.abs(lw.x - rw.x) > sw * 2.2 ? 1 : 0;
     const tilt = Math.round((Math.atan2(rs.y - ls.y, sw) * 180) / Math.PI);
     this.body = [1, pct(1 - nose.x), pct(nose.y), leftUp, rightUp, pct(1 - (ls.x + rs.x) / 2), tilt, spread];
+  }
+
+  // ───────────── 자세 학습 (관절 위치 + 가장 가까운 이웃) ─────────────
+  _poseLearn(lm) {
+    const f = poseFeature(lm);
+    if (!f) {
+      this.posed = { id: 0, conf: 0 };
+      return;
+    }
+    if (this.poseRec >= 0) {
+      const list = this.poses[this.poseRec];
+      list.push(f);
+      if (list.length > MAX_SAMPLES) list.splice(0, list.length - MAX_SAMPLES);
+      this._poseDirty = true;
+    }
+    const [id, conf] = poseClassify(this.poses, f);
+    this.posed = { id, conf };
+  }
+
+  finishPoseRecording() {
+    this.poseRec = -1;
+    if (this._poseDirty) this.savePoses();
+    this._poseDirty = false;
   }
 
   // ───────────── 사물 인식 ─────────────
@@ -480,7 +577,7 @@ export class AICamera {
       this.draw.drawConnectors(this._lastHandLm, V.GestureRecognizer.HAND_CONNECTIONS, { color: '#00E0B0', lineWidth: 4 });
       this.draw.drawLandmarks(this._lastHandLm, { color: '#FFFFFF', fillColor: '#00A88F', radius: 4 });
     }
-    if (this.modes.has('pose') && this._lastPoseLm && V) {
+    if ((this.modes.has('pose') || this.modes.has('posel')) && this._lastPoseLm && V) {
       this.draw.drawConnectors(this._lastPoseLm, V.PoseLandmarker.POSE_CONNECTIONS, { color: '#FFBF00', lineWidth: 4 });
       this.draw.drawLandmarks(this._lastPoseLm, { color: '#FFFFFF', fillColor: '#FF4CCD', radius: 3 });
     }
@@ -514,6 +611,9 @@ export class AICamera {
     if (this.modes.has('teach') && this.taught.id) {
       this._label(`${this.teachNames(this.taught.id - 1)} ${this.taught.conf}%`, W - 12, 34, '#00A88F');
     }
+    if (this.modes.has('posel') && this.posed.id) {
+      this._label(`🤸 ${this.poseNames(this.posed.id - 1)} ${this.posed.conf}%`, W - 12, this.modes.has('teach') ? 64 : 34, '#C2410C');
+    }
   }
 
   // ───────────── 허브로 보낼 프레임 ─────────────
@@ -530,6 +630,7 @@ export class AICamera {
       s += 'O:' + o.join(',') + '\n';
     }
     if (this.modes.has('teach')) s += `T:${this.taught.id},${this.taught.conf}\n`;
+    if (this.modes.has('posel')) s += `Q:${this.posed.id},${this.posed.conf}\n`;
     if (this.modes.has('color')) {
       s += `C:${this.center.id},${this.center.r},${this.center.g},${this.center.b}\n`;
       s += 'K:' + this.blobs.map((b) => [b.seen, b.x, b.y, Math.round(b.size)].join(',')).join(',') + '\n';

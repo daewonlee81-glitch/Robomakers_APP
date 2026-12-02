@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.34';
-import { t, cocoLabel } from './i18n.js?v=0.3.34';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.34';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.34';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.34';
+import { hub } from './hubs.js?v=0.3.35';
+import { t, cocoLabel } from './i18n.js?v=0.3.35';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, POSE_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.35';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.35';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.35';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -315,8 +315,9 @@ G.forBlock['rm_drive_turn'] = (b) => `${driveBase()}.turn(${val(b, 'ANGLE', O.NO
 def('rm_drive_drive', C.drive, null, [num('SPEED'), num('TURN')], 'stmt');
 G.forBlock['rm_drive_drive'] = (b) => `${driveBase()}.drive(${val(b, 'SPEED', O.NONE, '150')}, ${val(b, 'TURN', O.NONE, '0')})\n`;
 
-def('rm_drive_stop', C.drive, null, [], 'stmt');
-G.forBlock['rm_drive_stop'] = () => `${driveBase()}.stop()\n`;
+// 멈추기 (천천히) = stop(): 모터를 풀어 줌 · 브레이크 = brake(): 모터를 잡아 바로 섬. 예전 프로젝트(MODE 없음)는 stop
+def('rm_drive_stop', C.drive, null, [dd('MODE', () => opts('stop', ['stop', 'brake']))], 'stmt');
+G.forBlock['rm_drive_stop'] = (b) => `${driveBase()}.${b.getFieldValue('MODE') === 'brake' ? 'brake' : 'stop'}()\n`;
 
 def('rm_drive_settings', C.drive, null, [num('SPEED'), num('TURN')], 'stmt');
 G.forBlock['rm_drive_settings'] = (b) =>
@@ -660,6 +661,17 @@ const teachOptions = () => {
   const names = teachNames();
   return Array.from({ length: TEACH_CLASSES }, (_, i) => [names[i] || t('teach.class', i + 1), String(i + 1)]);
 };
+export function poseNames() {
+  try {
+    return JSON.parse(localStorage.getItem('rm-posel-names') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+const poseOptions = () => {
+  const names = poseNames();
+  return Array.from({ length: POSE_CLASSES }, (_, i) => [names[i] || t('posel.class', i + 1), String(i + 1)]);
+};
 const colorSlotOptions = () => Array.from({ length: COLOR_SLOTS }, (_, i) => [t('color.slot', i + 1), String(i + 1)]);
 const aicam = () => {
   impModule('rm_aicam');
@@ -676,6 +688,11 @@ def('rm_ai_teach_is', C.ai, null, [dd('N', teachOptions)], 'bool');
 G.forBlock['rm_ai_teach_is'] = (b) => [`${aicam()}.taught_is(${b.getFieldValue('N')})`, O.FUNCTION_CALL];
 def('rm_ai_teach_value', C.ai, null, [dd('WHAT', () => opts('teachv', ['taught', 'taught_conf']))], 'num');
 G.forBlock['rm_ai_teach_value'] = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
+
+def('rm_ai_posel_is', C.ai, null, [dd('N', poseOptions)], 'bool');
+G.forBlock['rm_ai_posel_is'] = (b) => [`${aicam()}.learned_pose_is(${b.getFieldValue('N')})`, O.FUNCTION_CALL];
+def('rm_ai_posel_value', C.ai, null, [dd('WHAT', () => opts('poselv', ['learned_pose', 'learned_pose_conf']))], 'num');
+G.forBlock['rm_ai_posel_value'] = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
 
 def('rm_ai_color_is', C.ai, null, [dd('COLOR', () => opts('color', ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'CYAN', 'BLUE', 'VIOLET', 'MAGENTA', 'WHITE', 'BLACK']))], 'bool');
 G.forBlock['rm_ai_color_is'] = (b) => [`${aicam()}.center_color_is(rm_aicam.${b.getFieldValue('COLOR')})`, O.FUNCTION_CALL];
