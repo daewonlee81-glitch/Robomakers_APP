@@ -47,7 +47,7 @@
   const NP_COLORS = { RED: [60, 0, 0], ORANGE: [60, 20, 0], YELLOW: [50, 40, 0], GREEN: [0, 60, 0], CYAN: [0, 45, 45], BLUE: [0, 0, 60], VIOLET: [30, 0, 60], MAGENTA: [60, 0, 35], WHITE: [40, 40, 40], BLACK: [0, 0, 0] };
   const AI_BLOCKS = {
     rm_ai_obj_seen: 'obj', rm_ai_obj_value: 'obj', rm_ai_teach_is: 'teach', rm_ai_teach_value: 'teach',
-    rm_ai_posel_is: 'posel', rm_ai_posel_value: 'posel',
+    rm_ai_posel_is: 'posel', rm_ai_posel_value: 'posel', rm_ai_handl_is: 'handl', rm_ai_handl_value: 'handl',
     rm_ai_color_is: 'color', rm_ai_color_value: 'color', rm_ai_lcolor_seen: 'color', rm_ai_lcolor_value: 'color',
   };
   const ESP_IO_BLOCKS = ['rm_eio_dout', 'rm_eio_din', 'rm_eio_ain', 'rm_eio_pwm', 'rm_eio_servo', 'rm_eio_np_init', 'rm_eio_np_set', 'rm_eio_np_setc', 'rm_eio_np_fill', 'rm_eio_np_fillc',
@@ -82,6 +82,10 @@
     const names = lsJson('rm-posel-names', []);
     return Array.from({ length: POSE_CLASSES }, (_, i) => [names[i] || t('posel.class', i + 1), String(i + 1)]);
   };
+  const handOptions = () => {
+    const names = lsJson('rm-handl-names', []);
+    return Array.from({ length: POSE_CLASSES }, (_, i) => [names[i] || t('handl.class', i + 1), String(i + 1)]);
+  };
   const slotOptions = () => Array.from({ length: COLOR_SLOTS }, (_, i) => [t('color.slot', i + 1), String(i + 1)]);
   const npColors = () => Object.keys(NP_COLORS).map((k) => [t('o.color.' + (k === 'BLACK' ? 'OFF' : k)), k]);
   const pinIn = { type: 'input_value', name: 'PIN', check: 'Number' };
@@ -115,6 +119,8 @@
     [t('o.objv.x'), '1'], [t('o.objv.y'), '2'], [t('o.objv.size'), '3'], [t('o.objv.score'), '4'], [t('o.objv.id'), '0']])], 'num');
   def('rm_ai_teach_is', COL.ai, [dd('N', teachOptions)], 'bool');
   def('rm_ai_teach_value', COL.ai, [dd('WHAT', () => opts('teachv', ['taught', 'taught_conf']))], 'num');
+  def('rm_ai_handl_is', COL.ai, [dd('N', handOptions)], 'bool');
+  def('rm_ai_handl_value', COL.ai, [dd('WHAT', () => opts('handlv', ['learned_hand', 'learned_hand_conf']))], 'num');
   def('rm_ai_posel_is', COL.ai, [dd('N', poseOptions)], 'bool');
   def('rm_ai_posel_value', COL.ai, [dd('WHAT', () => opts('poselv', ['learned_pose', 'learned_pose_conf']))], 'num');
   def('rm_ai_color_is', COL.ai, [dd('COLOR', () => opts('color', ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'CYAN', 'BLUE', 'VIOLET', 'MAGENTA', 'WHITE', 'BLACK']))], 'bool');
@@ -409,6 +415,8 @@
     g.rm_ai_obj_value = (b) => [`${aicam()}.object_value(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
     g.rm_ai_teach_is = (b) => [`${aicam()}.taught_is(${b.getFieldValue('N')})`, F];
     g.rm_ai_teach_value = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, F];
+    g.rm_ai_handl_is = (b) => [`${aicam()}.learned_hand_is(${b.getFieldValue('N')})`, F];
+    g.rm_ai_handl_value = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, F];
     g.rm_ai_posel_is = (b) => [`${aicam()}.learned_pose_is(${b.getFieldValue('N')})`, F];
     g.rm_ai_posel_value = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, F];
     g.rm_ai_color_is = (b) => [`${aicam()}.center_color_is(rm_aicam.${b.getFieldValue('COLOR')})`, F];
@@ -514,6 +522,8 @@
     g.rm_ai_obj_value = (b) => [`${X}.objValue(${b.getFieldValue('OBJ')}, ${b.getFieldValue('WHAT')})`, F];
     g.rm_ai_teach_is = (b) => [`(${X}.get('T', 0, 0) === ${b.getFieldValue('N')})`, JO.EQUALITY];
     g.rm_ai_teach_value = (b) => [`${X}.get('T', ${b.getFieldValue('WHAT') === 'taught' ? 0 : 1}, 0)`, F];
+    g.rm_ai_handl_is = (b) => [`(${X}.get('F', 0, 0) === ${b.getFieldValue('N')})`, JO.EQUALITY];
+    g.rm_ai_handl_value = (b) => [`${X}.get('F', ${b.getFieldValue('WHAT') === 'learned_hand' ? 0 : 1}, 0)`, F];
     g.rm_ai_posel_is = (b) => [`(${X}.get('Q', 0, 0) === ${b.getFieldValue('N')})`, JO.EQUALITY];
     g.rm_ai_posel_value = (b) => [`${X}.get('Q', ${b.getFieldValue('WHAT') === 'learned_pose' ? 0 : 1}, 0)`, F];
     g.rm_ai_color_is = (b) => [`(${X}.get('C', 0, 0) === ${COLOR_IDS.indexOf(b.getFieldValue('COLOR'))})`, JO.EQUALITY];
@@ -587,6 +597,10 @@
         if (pv >= 0 && !items.some((x) => x.type === 'rm_ai_posel_is')) {
           items.splice(pv + 1, 0, label(t('tb.posel')), blk('rm_ai_posel_is'), blk('rm_ai_posel_value'));
         }
+        const hvI = items.findIndex((x) => x.type === 'rm_ai_hand_value');
+        if (hvI >= 0 && !items.some((x) => x.type === 'rm_ai_handl_is')) {
+          items.splice(hvI + 1, 0, label(t('tb.handl')), blk('rm_ai_handl_is'), blk('rm_ai_handl_value'));
+        }
         const at = items.findIndex((x) => x.type === 'rm_ai_pose_value');
         if (at >= 0 && !items.some((x) => x.type === 'rm_ai_obj_seen')) {
           items.splice(at + 1, 0,
@@ -659,6 +673,7 @@
   let servoAt = {};
   let teach = [];
   let poses = [];
+  let hands = [];
   let colors = [];
   const unpackEmb = (s) => Float32Array.from(atob(s), (c) => ((c.charCodeAt(0) << 24) >> 24) / 127);
   const loadLearned = () => {
@@ -668,10 +683,11 @@
       teach = [];
     }
     poses = (lsJson('rm-posel-v1', []) || []).map((c) => (c || []).map((x) => Float32Array.from(x)));
+    hands = (lsJson('rm-handl-v1', []) || []).map((c) => (c || []).map((x) => Float32Array.from(x)));
     colors = (lsJson('rm-colors-v1', []) || []).concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
   };
   window.addEventListener('storage', (e) => {
-    if (e.key === 'rm-teach-v1' || e.key === 'rm-colors-v1' || e.key === 'rm-posel-v1') loadLearned();
+    if (e.key === 'rm-teach-v1' || e.key === 'rm-colors-v1' || e.key === 'rm-posel-v1' || e.key === 'rm-handl-v1') loadLearned();
   });
 
   const pct = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
@@ -708,6 +724,7 @@
 
   let lastObj = null;
   let lastPose;
+  let lastHand;
   let lastEmb = null;
   let sctx = null;
   const now = () => performance.now();
@@ -771,8 +788,21 @@
     });
     return f;
   }
-  function posed(lm) {
-    const f = poseFeature(lm);
+  // 손 모양 학습 (에디터 aicam.js handFeature 와 같은 계산)
+  function handFeature(lm) {
+    if (!lm || lm.length < 21) return null;
+    const w = lm[0], m = lm[9];
+    const sc = Math.max(Math.hypot(m.x - w.x, m.y - w.y), 0.01);
+    const f = new Float32Array(42);
+    for (let i = 0; i < 21; i++) {
+      f[i * 2] = Math.max(-4, Math.min(4, -(lm[i].x - w.x) / sc));
+      f[i * 2 + 1] = Math.max(-4, Math.min(4, (lm[i].y - w.y) / sc));
+    }
+    return f;
+  }
+  const posed = (lm) => knn(poses, poseFeature(lm));
+  const handed = (lm) => knn(hands, handFeature(lm));
+  function knn(poses, f) {
     if (!f) return [0, 0];
     const all = [];
     poses.forEach((list, ci) => list.forEach((s) => {
@@ -878,6 +908,11 @@
       D.Q = posed(a.res.pose);
       D.Qt = tnow;
     }
+    if (modes.has('handl') && a.res && a.res.hand !== lastHand) {
+      lastHand = a.res.hand;
+      D.F = handed(a.res.hand);
+      D.Ft = tnow;
+    }
     if (modes.has('color') && colorScan(a.video)) D.Ct = D.Kt = tnow;
   }
   setInterval(tick, 80);
@@ -932,6 +967,7 @@
     if (modes.has('obj')) k.add('obj.person.v');
     if (modes.has('teach')) k.add('cls.c');
     if (modes.has('posel')) k.add('pose.v');
+    if (modes.has('handl')) k.add('hand.v');
     if (modes.has('color')) k.add('col.red.v');
     return [...k];
   };
@@ -942,6 +978,7 @@
     if (modes.has('obj') && fresh('O')) s += 'O:' + D.O.join(',') + '\n';
     if (modes.has('teach') && fresh('T')) s += 'T:' + D.T.join(',') + '\n';
     if (modes.has('posel') && fresh('Q')) s += 'Q:' + D.Q.join(',') + '\n';
+    if (modes.has('handl') && fresh('F')) s += 'F:' + D.F.join(',') + '\n';
     if (modes.has('color') && fresh('C')) s += 'C:' + D.C.join(',') + '\nK:' + D.K.map((x) => Math.round(x)).join(',') + '\n';
     return s;
   };

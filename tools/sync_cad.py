@@ -44,13 +44,14 @@ APP_PATCHES = [
     ('async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},',
      'async wbReset(n){ge();let e=Mt(n);e.zero=ir(n)*e.pos},wbAccel(n,k){ge(),Mt(n).acc=2e3*[.34,1,5][k|0]},wbDbAccel(k){ge();let e=sr();Mt(e.L).acc=Mt(e.R).acc=2e3*[.34,1,5][k|0]},'),
 ]
-WANT = r'^(b\.rm_ai_(obj|teach|posel|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|b\.rm_list_|b\.rm_drive_setup(\.tip)?$|b\.rm_drive_stop(\.tip)?$|o\.stop\.|o\.mdir\.|cat\.list$|list\.(name|item)$|o\.liststat\.|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|poselv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
-WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'posel.class', 'color.slot', 'tb.object', 'tb.teach', 'tb.posel', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
+WANT = r'^(b\.rm_ai_(obj|teach|posel|handl|color|lcolor)_|b\.rm_eio_|b\.rm_es_|b\.rm_motor_pair_|b\.rm_(motor|drive)_accel|b\.rm_color_learn|b\.rm_list_|b\.rm_drive_setup(\.tip)?$|b\.rm_drive_stop(\.tip)?$|o\.stop\.|o\.mdir\.|cat\.list$|list\.(name|item)$|o\.liststat\.|tb\.clearn$|o\.learn$|b\.rm_husky_|tb\.es(dist|color|voice|oled|setup|envh|imu|pin)$|mp\.[a-z]+$|o\.(accel|husky|huskyof|objv|teachv|poselv|handlv|colorv|lcolv|onoff|pull|eskind|essize|esvoice|escolor|esdht|esimu|esenv|esain|esdin)\.|o\.color\.[A-Z]+$)'
+WANT_KEYS = {'b.rm_start.tip', 'coco.any', 'teach.class', 'posel.class', 'handl.class', 'tb.handl', 'color.slot', 'tb.object', 'tb.teach', 'tb.posel', 'tb.color', 'tb.lcolor', 'tb.espio', 'tb.neopixel'}
 
 # 시뮬레이터에서는 다르게 안내할 문구
 SIM = {
     'ko': {
         'b.rm_ai_obj_seen.tip': '실행하면 카메라가 켜지고 생활 속 사물 80가지(COCO)를 알아봅니다.',
+        'b.rm_ai_handl_is.tip': '손 모양 학습은 워드블럭 에디터의 AI 카메라 탭에서 하세요. 같은 브라우저에 저장된 학습 결과를 시뮬레이터도 씁니다.',
         'b.rm_ai_teach_is.tip': '사물 학습은 워드블럭 에디터의 AI 카메라 탭에서 하세요. 같은 브라우저에 저장된 학습 결과를 시뮬레이터도 씁니다.',
         'b.rm_ai_posel_is.tip': '자세 학습은 워드블럭 에디터의 AI 카메라 탭에서 하세요. 같은 브라우저에 저장된 학습 결과를 시뮬레이터도 씁니다.',
         'b.rm_ai_color_is.tip': '실행하면 카메라가 켜지고 화면 가운데 네모 안의 색을 읽습니다.',
@@ -63,6 +64,7 @@ SIM = {
     },
     'en': {
         'b.rm_ai_obj_seen.tip': 'When the program runs, the camera turns on and recognises 80 everyday objects (COCO).',
+        'b.rm_ai_handl_is.tip': 'Teach hand shapes in the AI camera tab of the word-block editor. The simulator uses the results saved in this browser.',
         'b.rm_ai_teach_is.tip': 'Teach objects in the AI camera tab of the word-block editor. The simulator uses the results saved in this browser.',
         'b.rm_ai_posel_is.tip': 'Teach poses in the AI camera tab of the word-block editor. The simulator uses the results saved in this browser.',
         'b.rm_ai_color_is.tip': 'When the program runs, the camera turns on and reads the colour inside the centre square.',
@@ -75,6 +77,7 @@ SIM = {
     },
     'ja': {
         'b.rm_ai_obj_seen.tip': '実行するとカメラがつき、身の回りの物 80 種類(COCO)を見分けます。',
+        'b.rm_ai_handl_is.tip': '手の形の学習はワードブロックエディターの AI カメラタブで行います。このブラウザーに保存された学習結果をシミュレーターでも使います。',
         'b.rm_ai_teach_is.tip': '物の学習はワードブロックエディターの AI カメラタブで行います。このブラウザーに保存された学習結果をシミュレーターでも使います。',
         'b.rm_ai_posel_is.tip': 'ポーズの学習はワードブロックエディターの AI カメラタブで行います。このブラウザーに保存された学習結果をシミュレーターでも使います。',
         'b.rm_ai_color_is.tip': '実行するとカメラがつき、画面中央の四角の中の色を読みます。',
@@ -87,6 +90,7 @@ SIM = {
     },
     'zh': {
         'b.rm_ai_obj_seen.tip': '运行后摄像头会打开，识别 80 种日常物体（COCO）。',
+        'b.rm_ai_handl_is.tip': '请在文字积木编辑器的 AI 摄像头标签中学习手势。模拟器使用保存在此浏览器中的学习结果。',
         'b.rm_ai_teach_is.tip': '请在文字积木编辑器的 AI 摄像头标签中学习物体。模拟器使用保存在此浏览器中的学习结果。',
         'b.rm_ai_posel_is.tip': '请在文字积木编辑器的 AI 摄像头标签中学习姿势。模拟器使用保存在此浏览器中的学习结果。',
         'b.rm_ai_color_is.tip': '运行后摄像头会打开，读取画面中央方框内的颜色。',
@@ -99,6 +103,7 @@ SIM = {
     },
     'es': {
         'b.rm_ai_obj_seen.tip': 'Al ejecutar, la cámara se enciende y reconoce 80 objetos cotidianos (COCO).',
+        'b.rm_ai_handl_is.tip': 'Enseña las formas de mano en la pestaña de cámara IA del editor de bloques. El simulador usa los resultados guardados en este navegador.',
         'b.rm_ai_teach_is.tip': 'Enseña los objetos en la pestaña de cámara IA del editor de bloques. El simulador usa los resultados guardados en este navegador.',
         'b.rm_ai_posel_is.tip': 'Enseña las posturas en la pestaña de cámara IA del editor de bloques. El simulador usa los resultados guardados en este navegador.',
         'b.rm_ai_color_is.tip': 'Al ejecutar, la cámara se enciende y lee el color dentro del cuadro central.',

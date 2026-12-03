@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.36';
-import { generatePython, teachNames, poseNames } from './blocks.js?v=0.3.36';
-import { buildToolbox } from './toolbox.js?v=0.3.36';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.36';
-import { makeZip } from './zip.js?v=0.3.36';
-import { initHelp } from './help.js?v=0.3.36';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.36';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.36';
-import { WebGamepad } from './gamepad.js?v=0.3.36';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.36';
-import { HuskyMonitor } from './huskymon.js?v=0.3.36';
-import { initLearn } from './learn.js?v=0.3.36';
-import { initAiGuide } from './aiguide.js?v=0.3.36';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.36';
-import { initTutor } from './tutor.js?v=0.3.36';
-import { initPwa } from './pwa.js?v=0.3.36';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.37';
+import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.37';
+import { buildToolbox } from './toolbox.js?v=0.3.37';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.37';
+import { makeZip } from './zip.js?v=0.3.37';
+import { initHelp } from './help.js?v=0.3.37';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.37';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.37';
+import { WebGamepad } from './gamepad.js?v=0.3.37';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.37';
+import { HuskyMonitor } from './huskymon.js?v=0.3.37';
+import { initLearn } from './learn.js?v=0.3.37';
+import { initAiGuide } from './aiguide.js?v=0.3.37';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.37';
+import { initTutor } from './tutor.js?v=0.3.37';
+import { initPwa } from './pwa.js?v=0.3.37';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -233,7 +233,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.36');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.37');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -360,7 +360,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.36`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.37`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -742,6 +742,9 @@ cam.teachNames = teachName;
 const POSE_NAMES_KEY = 'rm-posel-names';
 const poseName = (i) => poseNames()[i] || t('posel.class', i + 1);
 cam.poseNames = poseName;
+const HANDL_NAMES_KEY = 'rm-handl-names';
+const handName = (i) => handNames()[i] || t('handl.class', i + 1);
+cam.handNames = handName;
 
 function camModes() {
   return [...document.querySelectorAll('#camModes input:checked')].map((x) => x.value);
@@ -756,6 +759,7 @@ function showPanels() {
   const m = camModes();
   $('#teachPanel').hidden = !m.includes('teach');
   $('#poselPanel').hidden = !m.includes('posel');
+  $('#handlPanel').hidden = !m.includes('handl');
   $('#colorPanel').hidden = !m.includes('color');
 }
 
@@ -794,6 +798,11 @@ cam.onUpdate = () => {
       ? `${t('cam.bodyX')} ${bx} · ${t('cam.nose')} ${nx},${ny} · ${t('cam.tilt')} ${tilt}° ${lu ? '· ' + t('cam.leftUp') : ''} ${ru ? '· ' + t('cam.rightUp') : ''} ${sp ? '· ' + t('cam.spread') : ''}`
       : t('cam.noPerson')));
   }
+  if (m.has('handl')) {
+    rows.push(readoutRow(t('cam.handl'), cam.handed.id
+      ? `<b>${handName(cam.handed.id - 1)}</b> · ${t('cam.conf')} ${cam.handed.conf}%`
+      : (cam.hands.some((c) => c.length) ? t('cam.noHand') : t('cam.notTrained'))));
+  }
   if (m.has('posel')) {
     rows.push(readoutRow(t('cam.posel'), cam.posed.id
       ? `<b>${poseName(cam.posed.id - 1)}</b> · ${t('cam.conf')} ${cam.posed.conf}%`
@@ -819,6 +828,7 @@ cam.onUpdate = () => {
   if (cam.running) {
     refreshLearnCounts();
     refreshPoseCounts();
+    refreshHandCounts();
   }
 };
 
@@ -883,7 +893,7 @@ $('#btnTeachClear').addEventListener('click', () => {
 });
 $('#btnTeachExport').addEventListener('click', () => {
   const names = [...document.querySelectorAll('#teachRows input[type=text]')].map((x) => x.value.trim());
-  download(new Blob([JSON.stringify(cam.exportData(names, poselNameList()))], { type: 'application/json' }), `${projectName()}-ai.json`);
+  download(new Blob([JSON.stringify(cam.exportData(names, poselNameList(), handlNameList()))], { type: 'application/json' }), `${projectName()}-ai.json`);
 });
 $('#btnTeachImport').addEventListener('click', () => $('#teachFile').click());
 $('#teachFile').addEventListener('change', async (e) => {
@@ -893,8 +903,10 @@ $('#teachFile').addEventListener('change', async (e) => {
     const d = cam.importData(JSON.parse(await f.text()));
     if (d.names) localStorage.setItem(NAMES_KEY, JSON.stringify(d.names));
     if (d.poseNames) localStorage.setItem(POSE_NAMES_KEY, JSON.stringify(d.poseNames));
+    if (d.handNames) localStorage.setItem(HANDL_NAMES_KEY, JSON.stringify(d.handNames));
     renderTeach();
     renderPoses();
+    renderHands();
     renderColors();
     toast(t('teach.imported'), 'ok');
   } catch (err) {
@@ -966,6 +978,69 @@ $('#btnPoselClear').addEventListener('click', () => {
   refreshPoseCounts();
 });
 
+// 손 모양 학습 패널 (자세 학습과 같은 방식: 🖐 를 누르고 있는 동안 손 모양을 모음)
+function renderHands() {
+  const names = handNames();
+  $('#handlRows').innerHTML = Array.from({ length: HANDL_CLASSES }, (_, i) => `
+    <div class="lrow" data-i="${i}">
+      <span class="num">${i + 1}</span>
+      <div><input type="text" value="${(names[i] || t('handl.class', i + 1)).replace(/"/g, '&quot;')}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
+      <span class="cnt"></span>
+      <button class="rec" type="button">${t('handl.hold')}</button>
+      <button class="del" type="button" title="${t('teach.clear')}">🗑</button>
+    </div>`).join('');
+  refreshHandCounts();
+}
+function refreshHandCounts() {
+  document.querySelectorAll('#handlRows .lrow').forEach((row) => {
+    const i = +row.dataset.i;
+    row.querySelector('.cnt').textContent = t('handl.samples', cam.hands[i].length);
+    row.classList.toggle('active', cam.handed.id === i + 1);
+    row.querySelector('.bar i').style.width = (cam.handed.id === i + 1 ? cam.handed.conf : 0) + '%';
+  });
+}
+const handlNameList = () => [...document.querySelectorAll('#handlRows input[type=text]')].map((x) => x.value.trim());
+$('#handlRows').addEventListener('input', () => {
+  try {
+    localStorage.setItem(HANDL_NAMES_KEY, JSON.stringify(handlNameList()));
+  } catch (err) {
+    /* 무시 */
+  }
+});
+const stopHandRec = () => {
+  if (cam.handRec < 0) return;
+  cam.finishHandRecording();
+  document.querySelectorAll('#handlRows .rec').forEach((b) => b.classList.remove('on'));
+  refreshHandCounts();
+};
+$('#handlRows').addEventListener('pointerdown', (e) => {
+  const rec = e.target.closest('.rec');
+  if (!rec) return;
+  if (!cam.running || !cam.models.hand) {
+    toast(t('teach.needCam'), 'err');
+    return;
+  }
+  e.preventDefault();
+  rec.setPointerCapture?.(e.pointerId);
+  rec.classList.add('on');
+  cam.handRec = +rec.closest('.lrow').dataset.i;
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('#handlRows').addEventListener(ev, stopHandRec));
+$('#handlRows').addEventListener('click', (e) => {
+  const del = e.target.closest('.del');
+  if (!del) return;
+  cam.clearHands(+del.closest('.lrow').dataset.i);
+  refreshHandCounts();
+});
+// 내보내기·불러오기는 사물 학습과 같은 파일 하나에 (사물 · 자세 · 색 모두)
+$('#btnHandlExport').addEventListener('click', () => $('#btnTeachExport').click());
+$('#btnHandlImport').addEventListener('click', () => $('#teachFile').click());
+$('#btnHandlClear').addEventListener('click', () => {
+  if (!confirm(t('handl.confirmClear'))) return;
+  cam.clearHands();
+  refreshHandCounts();
+});
+
 // 색 학습 패널
 function renderColors() {
   $('#colorRows').innerHTML = Array.from({ length: COLOR_SLOTS }, (_, i) => {
@@ -1021,6 +1096,7 @@ camBtn.addEventListener('click', async () => {
   if (cam.running) {
     stopRec();
     stopPoseRec();
+    stopHandRec();
     cam.stop();
     camBtn.textContent = t('cam.on');
     $('#camHint').hidden = false;
@@ -1043,6 +1119,7 @@ camBtn.addEventListener('click', async () => {
 showPanels();
 renderTeach();
 renderPoses();
+renderHands();
 renderColors();
 cam.modes = new Set(camModes());
 cam.onUpdate(cam);

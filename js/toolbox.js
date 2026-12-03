@@ -1,7 +1,7 @@
 // toolbox.js — 허브에 맞는 블록 꾸러미(툴박스)
-import { HUBS } from './hubs.js?v=0.3.36';
-import { C } from './blocks.js?v=0.3.36';
-import { t } from './i18n.js?v=0.3.36';
+import { HUBS } from './hubs.js?v=0.3.37';
+import { C } from './blocks.js?v=0.3.37';
+import { t } from './i18n.js?v=0.3.37';
 
 const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -132,6 +132,9 @@ export function buildToolbox(hubKey) {
     b('rm_ai_gesture'),
     b('rm_ai_hand_detected'),
     b('rm_ai_hand_value'),
+    label(t('tb.handl')),
+    b('rm_ai_handl_is'),
+    b('rm_ai_handl_value'),
     label(t('tb.pose')),
     b('rm_ai_pose_bool'),
     b('rm_ai_pose_value'),

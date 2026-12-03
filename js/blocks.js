@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.36';
-import { t, cocoLabel } from './i18n.js?v=0.3.36';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, POSE_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.36';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.36';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.36';
+import { hub } from './hubs.js?v=0.3.37';
+import { t, cocoLabel } from './i18n.js?v=0.3.37';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.37';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.37';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.37';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -672,6 +672,17 @@ const poseOptions = () => {
   const names = poseNames();
   return Array.from({ length: POSE_CLASSES }, (_, i) => [names[i] || t('posel.class', i + 1), String(i + 1)]);
 };
+export function handNames() {
+  try {
+    return JSON.parse(localStorage.getItem('rm-handl-names') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+const handOptions = () => {
+  const names = handNames();
+  return Array.from({ length: HANDL_CLASSES }, (_, i) => [names[i] || t('handl.class', i + 1), String(i + 1)]);
+};
 const colorSlotOptions = () => Array.from({ length: COLOR_SLOTS }, (_, i) => [t('color.slot', i + 1), String(i + 1)]);
 const aicam = () => {
   impModule('rm_aicam');
@@ -688,6 +699,11 @@ def('rm_ai_teach_is', C.ai, null, [dd('N', teachOptions)], 'bool');
 G.forBlock['rm_ai_teach_is'] = (b) => [`${aicam()}.taught_is(${b.getFieldValue('N')})`, O.FUNCTION_CALL];
 def('rm_ai_teach_value', C.ai, null, [dd('WHAT', () => opts('teachv', ['taught', 'taught_conf']))], 'num');
 G.forBlock['rm_ai_teach_value'] = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
+
+def('rm_ai_handl_is', C.ai, null, [dd('N', handOptions)], 'bool');
+G.forBlock['rm_ai_handl_is'] = (b) => [`${aicam()}.learned_hand_is(${b.getFieldValue('N')})`, O.FUNCTION_CALL];
+def('rm_ai_handl_value', C.ai, null, [dd('WHAT', () => opts('handlv', ['learned_hand', 'learned_hand_conf']))], 'num');
+G.forBlock['rm_ai_handl_value'] = (b) => [`${aicam()}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
 
 def('rm_ai_posel_is', C.ai, null, [dd('N', poseOptions)], 'bool');
 G.forBlock['rm_ai_posel_is'] = (b) => [`${aicam()}.learned_pose_is(${b.getFieldValue('N')})`, O.FUNCTION_CALL];

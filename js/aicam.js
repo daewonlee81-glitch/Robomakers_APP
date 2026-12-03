@@ -69,6 +69,22 @@ export function poseFeature(lm) {
   return f;
 }
 
+export const HANDL_CLASSES = 5;
+const HANDL_KEY = 'rm-handl-v1';
+/** 손 관절 21개 → 손 모양 특징 42개 (손목을 원점, 손목~가운뎃손가락 뿌리 길이를 1 로 맞춘 X·Y).
+ *  손이 화면 어디에 있든 · 가깝든 멀든 같은 모양이면 비슷한 숫자. 방향(위·옆을 가리킴)은 구분합니다. X 는 거울. */
+export function handFeature(lm) {
+  if (!lm || lm.length < 21) return null;
+  const w = lm[0], m = lm[9];
+  const sc = Math.max(Math.hypot(m.x - w.x, m.y - w.y), 0.01);
+  const f = new Float32Array(42);
+  for (let i = 0; i < 21; i++) {
+    f[i * 2] = Math.max(-4, Math.min(4, -(lm[i].x - w.x) / sc));
+    f[i * 2 + 1] = Math.max(-4, Math.min(4, (lm[i].y - w.y) / sc));
+  }
+  return f;
+}
+
 /** 가장 가까운 학습 자세 5개의 투표 → [번호(1~), 확신도 %]. 학습한 것이 없으면 [0, 0] */
 export function poseClassify(samples, f) {
   const all = [];
@@ -148,9 +164,11 @@ export class AICamera {
     this._turn = 0;
     this.recording = -1; // 학습 중인 사물 번호(0~4), -1 = 아님
     this.poseRec = -1; // 학습 중인 자세 번호(0~4), -1 = 아님
+    this.handRec = -1; // 학습 중인 손 모양 번호(0~4), -1 = 아님
     this.labelOf = (name) => name; // 화면에 쓸 사물 이름 (번역은 app.js 가 넣어 줌)
     this.teachNames = (i) => `#${i + 1}`;
     this.poseNames = (i) => `#${i + 1}`;
+    this.handNames = (i) => `#${i + 1}`;
     this._resetResults();
     this.small = document.createElement('canvas');
     this.small.width = 80;
@@ -158,6 +176,7 @@ export class AICamera {
     this.sctx = this.small.getContext('2d', { willReadFrequently: true });
     this.teach = Array.from({ length: TEACH_CLASSES }, () => []);
     this.poses = Array.from({ length: POSE_CLASSES }, () => []);
+    this.hands = Array.from({ length: HANDL_CLASSES }, () => []);
     this.colors = Array(COLOR_SLOTS).fill(null);
     this._loadSaved();
   }
@@ -168,6 +187,7 @@ export class AICamera {
     this.objects = [];
     this.taught = { id: 0, conf: 0 };
     this.posed = { id: 0, conf: 0 };
+    this.handed = { id: 0, conf: 0 };
     this.center = { id: 0, r: 0, g: 0, b: 0 };
     this.blobs = Array.from({ length: COLOR_SLOTS }, () => ({ seen: 0, x: 50, y: 50, size: 0 }));
     this._lastHandLm = null;
@@ -181,6 +201,8 @@ export class AICamera {
       if (t) this.teach = t.map((c) => c.map(unpackEmb)).concat([[], [], [], [], []]).slice(0, TEACH_CLASSES);
       const ps = JSON.parse(localStorage.getItem(POSE_KEY) || 'null');
       if (ps) this.poses = this._fitPoses(ps);
+      const hs = JSON.parse(localStorage.getItem(HANDL_KEY) || 'null');
+      if (hs) this.hands = this._fitPoses(hs);
       const c = JSON.parse(localStorage.getItem(COLOR_KEY) || 'null');
       if (c) this.colors = c.concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
     } catch (e) {
@@ -214,6 +236,20 @@ export class AICamera {
     this.savePoses();
   }
 
+  saveHands() {
+    try {
+      localStorage.setItem(HANDL_KEY, JSON.stringify(this.hands.map((c) => c.map((s) => Array.from(s, (x) => Math.round(x * 1000) / 1000)))));
+    } catch (e) {
+      /* 저장 공간 부족 */
+    }
+  }
+
+  clearHands(i) {
+    if (i == null) this.hands = Array.from({ length: HANDL_CLASSES }, () => []);
+    else this.hands[i] = [];
+    this.saveHands();
+  }
+
   saveColors() {
     try {
       localStorage.setItem(COLOR_KEY, JSON.stringify(this.colors));
@@ -223,10 +259,11 @@ export class AICamera {
   }
 
   /** 학습 결과를 파일로 내보낼 데이터 */
-  exportData(names, poseNames) {
+  exportData(names, poseNames, handNames) {
     return {
       app: 'robomakers-wordblock-ai', version: 1, names, teach: this.teach.map((c) => c.map(packEmb)), colors: this.colors,
       poseNames, poses: this.poses.map((c) => c.map((s) => Array.from(s, (x) => Math.round(x * 1000) / 1000))),
+      handNames, hands: this.hands.map((c) => c.map((s) => Array.from(s, (x) => Math.round(x * 1000) / 1000))),
     };
   }
 
@@ -235,9 +272,11 @@ export class AICamera {
     this.teach = (d.teach || []).map((c) => c.map(unpackEmb)).concat([[], [], [], [], []]).slice(0, TEACH_CLASSES);
     this.colors = (d.colors || []).concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
     if (d.poses) this.poses = this._fitPoses(d.poses);
+    if (d.hands) this.hands = this._fitPoses(d.hands);
     this.saveTeach();
     this.saveColors();
     this.savePoses();
+    this.saveHands();
     return d;
   }
 
@@ -284,7 +323,7 @@ export class AICamera {
   async _load() {
     const v = await this._vision();
     const m = this.models;
-    if (this.modes.has('hand') && !m.hand) m.hand = await this._make(v.GestureRecognizer, GESTURE_MODEL, { numHands: 1 });
+    if ((this.modes.has('hand') || this.modes.has('handl')) && !m.hand) m.hand = await this._make(v.GestureRecognizer, GESTURE_MODEL, { numHands: 1 });
     if ((this.modes.has('pose') || this.modes.has('posel')) && !m.pose) m.pose = await this._make(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
     if (this.modes.has('object') && !m.object) m.object = await this._make(v.ObjectDetector, OBJECT_MODEL, { scoreThreshold: 0.4, maxResults: 5 });
     if (this.modes.has('teach') && !m.teach) m.teach = await this._make(v.ImageEmbedder, EMBED_MODEL, { l2Normalize: true, quantize: false });
@@ -311,6 +350,7 @@ export class AICamera {
     this.running = false;
     this.recording = -1;
     this.poseRec = -1;
+    this.handRec = -1;
     if (this.stream) {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
@@ -336,10 +376,11 @@ export class AICamera {
       try {
         // 무거운 모델은 돌아가며 하나씩 (학습 사진을 모을 때는 학습 모델 우선)
         // 스켈레톤 · 자세 학습은 같은 pose 모델을 한 번만 씁니다
-        const heavy = HEAVY.filter((k) => (this.modes.has(k) || (k === 'pose' && this.modes.has('posel'))) && this.models[k]);
+        const heavy = HEAVY.filter((k) => (this.modes.has(k) || (k === 'pose' && this.modes.has('posel')) || (k === 'hand' && this.modes.has('handl'))) && this.models[k]);
         let pick = heavy.length ? heavy[this._turn++ % heavy.length] : null;
         if (this.recording >= 0 && this.models.teach) pick = 'teach';
         if (this.poseRec >= 0 && this.models.pose) pick = 'pose';
+        if (this.handRec >= 0 && this.models.hand) pick = 'hand';
         if (pick === 'hand') this._hand(this.models.hand.recognizeForVideo(v, now));
         if (pick === 'pose') this._pose(this.models.pose.detectForVideo(v, now));
         if (pick === 'object') this._object(this.models.object.detectForVideo(v, now));
@@ -348,6 +389,7 @@ export class AICamera {
         if (!this.modes.has('hand')) this.hand = [0, 0, 50, 50, 0];
         if (!this.modes.has('pose')) this.body = [0, 50, 50, 0, 0, 50, 0, 0];
         if (!this.modes.has('posel')) this.posed = { id: 0, conf: 0 };
+        if (!this.modes.has('handl')) this.handed = { id: 0, conf: 0 };
         this._render();
       } catch (e) {
         console.warn(e);
@@ -361,6 +403,7 @@ export class AICamera {
   _hand(res) {
     const lm = res.landmarks && res.landmarks[0];
     this._lastHandLm = lm || null;
+    this._handLearn(lm);
     if (!lm) {
       this.hand = [0, 0, 50, 50, 0];
       return;
@@ -412,6 +455,29 @@ export class AICamera {
     }
     const [id, conf] = poseClassify(this.poses, f);
     this.posed = { id, conf };
+  }
+
+  // ───────────── 손 모양 학습 (손 관절 위치 + 가장 가까운 이웃) ─────────────
+  _handLearn(lm) {
+    const f = this.modes.has('handl') ? handFeature(lm) : null;
+    if (!f) {
+      this.handed = { id: 0, conf: 0 };
+      return;
+    }
+    if (this.handRec >= 0) {
+      const list = this.hands[this.handRec];
+      list.push(f);
+      if (list.length > MAX_SAMPLES) list.splice(0, list.length - MAX_SAMPLES);
+      this._handDirty = true;
+    }
+    const [id, conf] = poseClassify(this.hands, f);
+    this.handed = { id, conf };
+  }
+
+  finishHandRecording() {
+    this.handRec = -1;
+    if (this._handDirty) this.saveHands();
+    this._handDirty = false;
   }
 
   finishPoseRecording() {
@@ -573,7 +639,7 @@ export class AICamera {
     const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
     ctx.clearRect(0, 0, W, H);
     const V = this.vision;
-    if (this.modes.has('hand') && this._lastHandLm && V) {
+    if ((this.modes.has('hand') || this.modes.has('handl')) && this._lastHandLm && V) {
       this.draw.drawConnectors(this._lastHandLm, V.GestureRecognizer.HAND_CONNECTIONS, { color: '#00E0B0', lineWidth: 4 });
       this.draw.drawLandmarks(this._lastHandLm, { color: '#FFFFFF', fillColor: '#00A88F', radius: 4 });
     }
@@ -611,6 +677,9 @@ export class AICamera {
     if (this.modes.has('teach') && this.taught.id) {
       this._label(`${this.teachNames(this.taught.id - 1)} ${this.taught.conf}%`, W - 12, 34, '#00A88F');
     }
+    if (this.modes.has('handl') && this.handed.id) {
+      this._label(`🖐 ${this.handNames(this.handed.id - 1)} ${this.handed.conf}%`, W - 12, 34 + 30 * (this.modes.has('teach') + this.modes.has('posel')), '#7C3AED');
+    }
     if (this.modes.has('posel') && this.posed.id) {
       this._label(`🤸 ${this.poseNames(this.posed.id - 1)} ${this.posed.conf}%`, W - 12, this.modes.has('teach') ? 64 : 34, '#C2410C');
     }
@@ -631,6 +700,7 @@ export class AICamera {
     }
     if (this.modes.has('teach')) s += `T:${this.taught.id},${this.taught.conf}\n`;
     if (this.modes.has('posel')) s += `Q:${this.posed.id},${this.posed.conf}\n`;
+    if (this.modes.has('handl')) s += `F:${this.handed.id},${this.handed.conf}\n`;
     if (this.modes.has('color')) {
       s += `C:${this.center.id},${this.center.r},${this.center.g},${this.center.b}\n`;
       s += 'K:' + this.blobs.map((b) => [b.seen, b.x, b.y, Math.round(b.size)].join(',')).join(',') + '\n';

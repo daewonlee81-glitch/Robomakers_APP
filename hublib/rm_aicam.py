@@ -95,6 +95,21 @@ def learned_pose_conf():
     return rm_link.get("Q", 1)
 
 
+# ---------- 손 모양 학습 ----------
+# F: [학습한 손 모양 번호(0=손 없음·학습 안 함), 확신도]
+
+def learned_hand():
+    return rm_link.get("F", 0)
+
+
+def learned_hand_is(n):
+    return learned_hand() == n
+
+
+def learned_hand_conf():
+    return rm_link.get("F", 1)
+
+
 # ---------- 사물 인식 (COCO 80종) ----------
 # O: [개수, 번호1, X1, Y1, 크기1, 확신도1, 번호2 ..., 번호3 ...]  (확신도 높은 순서, 최대 3개)
 # 사물 번호는 웹 에디터의 COCO 목록 순서 + 1 (예: 1 = 사람, 42 = 컵)
