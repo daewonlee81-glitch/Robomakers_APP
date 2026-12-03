@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.39';
-import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.39';
-import { buildToolbox } from './toolbox.js?v=0.3.39';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.39';
-import { makeZip } from './zip.js?v=0.3.39';
-import { initHelp } from './help.js?v=0.3.39';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.39';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.39';
-import { WebGamepad } from './gamepad.js?v=0.3.39';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.39';
-import { HuskyMonitor } from './huskymon.js?v=0.3.39';
-import { initLearn } from './learn.js?v=0.3.39';
-import { initAiGuide } from './aiguide.js?v=0.3.39';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.39';
-import { initTutor } from './tutor.js?v=0.3.39';
-import { initPwa } from './pwa.js?v=0.3.39';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.40';
+import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.40';
+import { buildToolbox } from './toolbox.js?v=0.3.40';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.40';
+import { makeZip } from './zip.js?v=0.3.40';
+import { initHelp } from './help.js?v=0.3.40';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.40';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.40';
+import { WebGamepad } from './gamepad.js?v=0.3.40';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.40';
+import { HuskyMonitor } from './huskymon.js?v=0.3.40';
+import { initLearn } from './learn.js?v=0.3.40';
+import { initAiGuide } from './aiguide.js?v=0.3.40';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.40';
+import { initTutor } from './tutor.js?v=0.3.40';
+import { initPwa } from './pwa.js?v=0.3.40';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -236,7 +236,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.39');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.40');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -363,7 +363,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.39`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.40`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
