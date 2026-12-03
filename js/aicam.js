@@ -85,6 +85,15 @@ export function handFeature(lm) {
   return f;
 }
 
+/** 불러온 학습 색 하나를 검사 (파일·저장 공간에서 온 값이 화면 HTML 에 들어가므로 숫자·rgb() 형식만 받음) */
+function cleanColor(c) {
+  if (!c || typeof c !== 'object') return null;
+  const n = (x, lo, hi) => (Number.isFinite(+x) ? Math.min(hi, Math.max(lo, +x)) : lo);
+  const m = /^rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)$/.exec(String(c.rgb || ''));
+  return { h: n(c.h, 0, 360), s: n(c.s, 0, 1), v: n(c.v, 0, 1), rgb: m ? `rgb(${m[1] & 255},${m[2] & 255},${m[3] & 255})` : 'rgb(128,128,128)' };
+}
+const cleanColors = (list) => (Array.isArray(list) ? list : []).slice(0, COLOR_SLOTS).map(cleanColor).concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
+
 /** 가장 가까운 학습 자세 5개의 투표 → [번호(1~), 확신도 %]. 학습한 것이 없으면 [0, 0] */
 export function poseClassify(samples, f) {
   const all = [];
@@ -204,7 +213,7 @@ export class AICamera {
       const hs = JSON.parse(localStorage.getItem(HANDL_KEY) || 'null');
       if (hs) this.hands = this._fitPoses(hs);
       const c = JSON.parse(localStorage.getItem(COLOR_KEY) || 'null');
-      if (c) this.colors = c.concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
+      if (c) this.colors = cleanColors(c);
     } catch (e) {
       /* 저장된 것이 없거나 손상됨 */
     }
@@ -219,7 +228,7 @@ export class AICamera {
   }
 
   _fitPoses(ps) {
-    return (ps || []).map((c) => (c || []).map((s) => Float32Array.from(s))).concat(Array.from({ length: POSE_CLASSES }, () => [])).slice(0, POSE_CLASSES);
+    return (Array.isArray(ps) ? ps : []).map((c) => (Array.isArray(c) ? c : []).slice(0, MAX_SAMPLES).map((s) => Float32Array.from(Array.isArray(s) ? s : [], (x) => +x || 0))).concat(Array.from({ length: POSE_CLASSES }, () => [])).slice(0, POSE_CLASSES);
   }
 
   savePoses() {
@@ -270,7 +279,7 @@ export class AICamera {
   importData(d) {
     if (!d || d.app !== 'robomakers-wordblock-ai') throw new Error('not a RoboMakers AI file');
     this.teach = (d.teach || []).map((c) => c.map(unpackEmb)).concat([[], [], [], [], []]).slice(0, TEACH_CLASSES);
-    this.colors = (d.colors || []).concat(Array(COLOR_SLOTS).fill(null)).slice(0, COLOR_SLOTS);
+    this.colors = cleanColors(d.colors);
     if (d.poses) this.poses = this._fitPoses(d.poses);
     if (d.hands) this.hands = this._fitPoses(d.hands);
     this.saveTeach();

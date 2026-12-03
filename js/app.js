@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.37';
-import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.37';
-import { buildToolbox } from './toolbox.js?v=0.3.37';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.37';
-import { makeZip } from './zip.js?v=0.3.37';
-import { initHelp } from './help.js?v=0.3.37';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.37';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.37';
-import { WebGamepad } from './gamepad.js?v=0.3.37';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.37';
-import { HuskyMonitor } from './huskymon.js?v=0.3.37';
-import { initLearn } from './learn.js?v=0.3.37';
-import { initAiGuide } from './aiguide.js?v=0.3.37';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.37';
-import { initTutor } from './tutor.js?v=0.3.37';
-import { initPwa } from './pwa.js?v=0.3.37';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.38';
+import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.38';
+import { buildToolbox } from './toolbox.js?v=0.3.38';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.38';
+import { makeZip } from './zip.js?v=0.3.38';
+import { initHelp } from './help.js?v=0.3.38';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.38';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.38';
+import { WebGamepad } from './gamepad.js?v=0.3.38';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.38';
+import { HuskyMonitor } from './huskymon.js?v=0.3.38';
+import { initLearn } from './learn.js?v=0.3.38';
+import { initAiGuide } from './aiguide.js?v=0.3.38';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.38';
+import { initTutor } from './tutor.js?v=0.3.38';
+import { initPwa } from './pwa.js?v=0.3.38';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -114,6 +114,9 @@ const codeView = $('#codeView');
 const codeEdit = $('#codeEdit');
 const editToggle = $('#editToggle');
 let currentCode = '';
+
+// 사용자 · 파일에서 온 글자(학습 이름 등)를 HTML 에 넣을 때
+const escHtml = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function highlight(code) {
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -233,7 +236,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.37');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.38');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -360,7 +363,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.37`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.38`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -800,12 +803,12 @@ cam.onUpdate = () => {
   }
   if (m.has('handl')) {
     rows.push(readoutRow(t('cam.handl'), cam.handed.id
-      ? `<b>${handName(cam.handed.id - 1)}</b> · ${t('cam.conf')} ${cam.handed.conf}%`
+      ? `<b>${escHtml(handName(cam.handed.id - 1))}</b> · ${t('cam.conf')} ${cam.handed.conf}%`
       : (cam.hands.some((c) => c.length) ? t('cam.noHand') : t('cam.notTrained'))));
   }
   if (m.has('posel')) {
     rows.push(readoutRow(t('cam.posel'), cam.posed.id
-      ? `<b>${poseName(cam.posed.id - 1)}</b> · ${t('cam.conf')} ${cam.posed.conf}%`
+      ? `<b>${escHtml(poseName(cam.posed.id - 1))}</b> · ${t('cam.conf')} ${cam.posed.conf}%`
       : (cam.poses.some((c) => c.length) ? t('cam.noPerson') : t('cam.notTrained'))));
   }
   if (m.has('object')) {
@@ -815,7 +818,7 @@ cam.onUpdate = () => {
   }
   if (m.has('teach')) {
     rows.push(readoutRow(t('cam.teach'), cam.taught.id
-      ? `<b>${teachName(cam.taught.id - 1)}</b> · ${t('cam.conf')} ${cam.taught.conf}%`
+      ? `<b>${escHtml(teachName(cam.taught.id - 1))}</b> · ${t('cam.conf')} ${cam.taught.conf}%`
       : t('cam.notTrained')));
   }
   if (m.has('color')) {
@@ -838,7 +841,7 @@ function renderTeach() {
   $('#teachRows').innerHTML = Array.from({ length: TEACH_CLASSES }, (_, i) => `
     <div class="lrow" data-i="${i}">
       <span class="num">${i + 1}</span>
-      <div><input type="text" value="${(names[i] || t('teach.class', i + 1)).replace(/"/g, '&quot;')}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
+      <div><input type="text" value="${escHtml(names[i] || t('teach.class', i + 1))}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
       <span class="cnt"></span>
       <button class="rec" type="button">${t('teach.hold')}</button>
       <button class="del" type="button" title="${t('teach.clear')}">🗑</button>
@@ -921,7 +924,7 @@ function renderPoses() {
   $('#poselRows').innerHTML = Array.from({ length: POSE_CLASSES }, (_, i) => `
     <div class="lrow" data-i="${i}">
       <span class="num">${i + 1}</span>
-      <div><input type="text" value="${(names[i] || t('posel.class', i + 1)).replace(/"/g, '&quot;')}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
+      <div><input type="text" value="${escHtml(names[i] || t('posel.class', i + 1))}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
       <span class="cnt"></span>
       <button class="rec" type="button">${t('posel.hold')}</button>
       <button class="del" type="button" title="${t('teach.clear')}">🗑</button>
@@ -984,7 +987,7 @@ function renderHands() {
   $('#handlRows').innerHTML = Array.from({ length: HANDL_CLASSES }, (_, i) => `
     <div class="lrow" data-i="${i}">
       <span class="num">${i + 1}</span>
-      <div><input type="text" value="${(names[i] || t('handl.class', i + 1)).replace(/"/g, '&quot;')}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
+      <div><input type="text" value="${escHtml(names[i] || t('handl.class', i + 1))}" maxlength="20"><div class="bar"><i style="width:0%"></i></div></div>
       <span class="cnt"></span>
       <button class="rec" type="button">${t('handl.hold')}</button>
       <button class="del" type="button" title="${t('teach.clear')}">🗑</button>
