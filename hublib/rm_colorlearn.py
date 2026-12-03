@@ -6,7 +6,7 @@
 #   cl_A.is_(1)          # 지금 색이 학습 색 1 인가
 #
 # hsv() 를 기억했다가 색 원뿔(색상 = 각도, 채도×밝기 = 반지름, 밝기 = 높이)에서 가장 가까운 색을 고릅니다.
-# SPIKE 와 EV3 모두 같습니다 (Pybricks v4 부터 EV3 컬러센서에도 hsv() 가 있음).
+# SPIKE 와 EV3(펌웨어 4.1 이상)는 hsv() 를 씁니다. EV3 펌웨어 4.0 에는 hsv() 가 없어 rgb()(0~100)로 계산합니다.
 # 어느 학습 색과도 멀면(FAR) 0. 센서의 detectable_colors 는 건드리지 않아 「색이 ~인가?」 블록과 함께 써도 됩니다.
 # 학습한 색은 프로그램을 다시 시작하면 사라집니다. 기억할 때 값이 터미널에 찍힙니다.
 
@@ -16,10 +16,30 @@ N = 6
 FAR = 15       # 이보다 멀면(색 원뿔 거리, 0~100 단위) 학습 색이 아님
 
 
+def _hsv(sensor):
+    """(색상 0~359, 채도 0~100, 밝기 0~100)"""
+    if hasattr(sensor, "hsv"):
+        c = sensor.hsv()
+        return c.h, c.s, c.v
+    r, g, b = sensor.rgb()                 # EV3 펌웨어 4.0: 0~100
+    mx, mn = max(r, g, b), min(r, g, b)
+    d = mx - mn
+    if d == 0:
+        h = 0
+    elif mx == r:
+        h = (60 * (g - b) / d) % 360
+    elif mx == g:
+        h = 60 * (b - r) / d + 120
+    else:
+        h = 60 * (r - g) / d + 240
+    return int(h), (100 * d // mx) if mx else 0, mx
+
+
 def _cone(c):
-    r = c.s * c.v / 100
-    a = c.h * umath.pi / 180
-    return (r * umath.cos(a), r * umath.sin(a), c.v)
+    h, s, v = c
+    r = s * v / 100
+    a = h * umath.pi / 180
+    return (r * umath.cos(a), r * umath.sin(a), v)
 
 
 class ColorLearn:
@@ -31,12 +51,12 @@ class ColorLearn:
         n = int(n)
         if n < 1 or n > N:
             return
-        v = self.s.hsv()
+        v = _hsv(self.s)
         self.c[n] = _cone(v)
-        print("learn %d: h=%d s=%d v=%d" % (n, v.h, v.s, v.v))
+        print("learn %d: h=%d s=%d v=%d" % (n, v[0], v[1], v[2]))
 
     def nearest(self):
-        v = _cone(self.s.hsv())
+        v = _cone(_hsv(self.s))
         best, bd = 0, FAR * FAR
         for i in range(1, N + 1):
             x = self.c[i]
@@ -52,5 +72,4 @@ class ColorLearn:
 
     def raw(self):
         """모니터용: 「h s v」"""
-        v = self.s.hsv()
-        return "%d %d %d" % (v.h, v.s, v.v)
+        return "%d %d %d" % _hsv(self.s)

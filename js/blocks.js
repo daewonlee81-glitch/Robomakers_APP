@@ -1,11 +1,11 @@
 // blocks.js — 로보메이커스 워드블럭 정의 + 파이썬(Pybricks) 생성기
 /* global Blockly, python */
 
-import { hub } from './hubs.js?v=0.3.38';
-import { t, cocoLabel } from './i18n.js?v=0.3.38';
-import { OBJ_PICK, cocoId, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.38';
-import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.38';
-import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.38';
+import { hub } from './hubs.js?v=0.3.39';
+import { t, cocoLabel } from './i18n.js?v=0.3.39';
+import { OBJ_PICK, cocoId, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.39';
+import { installMultiPorts, MULTI_PORT_BLOCKS } from './multiport.js?v=0.3.39';
+import { beginTasks, TRACE_DEF_TASKS } from './tasks.js?v=0.3.39';
 
 const G = python.pythonGenerator;
 const O = python.Order;
@@ -345,8 +345,11 @@ G.forBlock['rm_color_is'] = (b) => {
   const used = (G.rmColors_[s] ||= new Set());
   used.add(c);
   if ([...used].some((k) => !SPIKE_DEFAULT_COLORS.includes(k))) {
-    setup('dc_' + s, `${s}.detectable_colors((${detectList(used).map((k) => 'Color.' + k).join(', ')}))`, true);
+    const list = `(${detectList(used).map((k) => 'Color.' + k).join(', ')})`;
+    // EV3 펌웨어 4.0 에는 detectable_colors 가 없음 (센서가 스스로 7가지 색을 고름) → 있을 때만
+    setup('dc_' + s, isEv3() ? `if hasattr(${s}, "detectable_colors"): ${s}.detectable_colors(${list})` : `${s}.detectable_colors(${list})`, true);
   }
+  (G.rmColorUse_[s] ||= new Set()).add('color');
   return [`${s}.color() == Color.${c}`, O.RELATIONAL];
 };
 // 펌웨어는 색을 최대 8가지까지만 받습니다 (PBIO_COLOR_MAP_NUM_COLORS = 8, 넘으면 실행할 때 오류).
@@ -362,6 +365,7 @@ def('rm_color_value', C.sensor, null, [dd('PORT', sensorPorts),
   dd('WHAT', () => opts('cval', ['reflection', 'ambient']))], 'num');
 G.forBlock['rm_color_value'] = (b) => {
   const s = sensor(hub().devices.includes('ev3') ? 'ev3color' : 'color', b.getFieldValue('PORT'));
+  (G.rmColorUse_[s] ||= new Set()).add(b.getFieldValue('WHAT'));
   return [`${s}.${b.getFieldValue('WHAT')}()`, O.FUNCTION_CALL];
 };
 
@@ -932,6 +936,7 @@ function generate_(workspace, trace, traceIds) {
   G.rmPlainImports_ = new Set();
   G.rmSetup_ = new Map();
   G.rmColors_ = {};
+  G.rmColorUse_ = {}; // 센서 변수 → 프로그램이 쓰는 값 { color, reflection, ambient } (EV3 모니터용)
   G.rmEspIo_ = new Set(workspace.getAllBlocks(false).filter((b) => ESP_IO_BLOCKS.includes(b.type) && b.isEnabled()).map((b) => b.getFieldValue('PORT')));
   hubObj();
   // 「시작」 블록이 둘 이상이면 줄기를 동시에 실행 (js/tasks.js) — 하나면 null 이고 코드는 예전 그대로
@@ -995,8 +1000,14 @@ function generate_(workspace, trace, traceIds) {
     for (const [k, line] of G.rmSetup_) {
       const p = k.slice(k.indexOf('_') + 1);
       if (/^motor_\w+ = Motor\(/.test(line)) watch.push({ name: t('vm.motor', p), py: `${k}.angle()`, kind: 'num' });
-      else if (/^color_\w+ = ColorSensor\(/.test(line))
-        watch.push({ name: t('vm.color', p), py: `_cname(${k}.color())`, kind: 'color' }, { name: t('vm.refl', p), py: `${k}.reflection()`, kind: 'num' });
+      else if (/^color_\w+ = ColorSensor\(/.test(line)) {
+        // EV3 펌웨어 4.0 은 색(COLOR 모드)과 반사광(REFLECT 모드)이 다른 모드라, 모니터가 둘 다 읽으면 매번 모드가 바뀌어
+        // 프로그램이 느려지고 불빛이 깜빡임 → EV3 는 프로그램이 쓰는 값만 봄 (둘 다 안 쓰면 반사광)
+        const use = G.rmColorUse_[k] || new Set();
+        const ev3 = isEv3();
+        if (!ev3 || use.has('color')) watch.push({ name: t('vm.color', p), py: `_cname(${k}.color())`, kind: 'color' });
+        if (!ev3 || use.has('reflection') || !use.has('color')) watch.push({ name: t('vm.refl', p), py: `${k}.reflection()`, kind: 'num' });
+      }
       else if (/^cl_\w+ = ColorLearn\(/.test(line))
         watch.push({ name: t('vm.learn', p), py: `${k}.nearest()`, kind: 'num' }, { name: t('vm.hsv', p), py: `${k}.raw()`, kind: 'num' });
       else if (/^ultra_\w+ = UltrasonicSensor\(/.test(line)) watch.push({ name: t('vm.ultra', p), py: `${k}.distance()`, kind: 'num' });

@@ -59,11 +59,16 @@ class _Reading:  # color() 결과: 감지 목록에 없는 색과 비교하면 �
     def __ne__(self, o): return not self.__eq__(o)
     def __hash__(self): return 0
     def __repr__(self): return "Color.NONE"
-class ColorSensor:
+import os as _os
+# EV3_FW=4.0 → 펌웨어 4.0 처럼: hsv()·detectable_colors() 없음, 색은 COLOR 모드 · 반사광은 REFLECT 모드 (int)
+#   모드가 바뀐 횟수를 MODE_SWITCHES 에 셈. 4.1 이상(기본): 모두 RGB 모드, 반사광은 소수
+_FW40 = _os.environ.get("EV3_FW") == "4.0"
+MODE_SWITCHES = [0]
+class _ColorSensor41:
     __slots__ = ("p", "dc")
     def __init__(self, port): _Dev.__init__(self, port); self.dc = list(_DEFAULT)
-    def reflection(self): return 42
-    def ambient(self): return 5
+    def reflection(self): return 42.5
+    def ambient(self): return 5.0
     def color(self): return _Reading(self.dc)
     def hsv(self): return Color(200, 50, 40)
     def rgb(self): return (310, 402, 512)
@@ -74,6 +79,17 @@ class ColorSensor:
         for c in colors:
             if not isinstance(c, Color): raise TypeError("Color expected")
         self.dc = colors
+class _ColorSensor40:
+    __slots__ = ("p", "m")
+    def __init__(self, port): _Dev.__init__(self, port); self.m = None
+    def _mode(self, m):
+        if self.m is not None and self.m != m: MODE_SWITCHES[0] += 1
+        self.m = m
+    def reflection(self): self._mode("REFLECT"); return 42
+    def ambient(self): self._mode("AMBIENT"); return 5
+    def color(self): self._mode("COLOR"); return Color.BROWN
+    def rgb(self): self._mode("RGB"); return (20, 60, 30)
+ColorSensor = _ColorSensor40 if _FW40 else _ColorSensor41
 class UltrasonicSensor:
     __slots__ = ("p",)
     def __init__(self, port): _Dev.__init__(self, port)

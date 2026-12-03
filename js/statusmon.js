@@ -3,7 +3,7 @@
 // 허브에서 rm_status.run() 이 0.25초마다 보내는 「@ST:...」 줄을 읽어 표로 보여 줍니다.
 // 지금 프로그램(파이썬 코드)이 포트마다 무엇을 쓰는지도 읽어서, 실제 연결과 다르면 ⚠ 로 알려 줍니다.
 
-import { t } from './i18n.js?v=0.3.38';
+import { t } from './i18n.js?v=0.3.39';
 
 const ICON = { m: '⚙️', c: '🎨', u: '📏', f: '✋', g: '🧭', t: '👆', i: '📡', d: '❔', e: '📡', '-': '⬜' };
 
@@ -21,8 +21,8 @@ export function expectedPorts(code) {
   return want;
 }
 
-const ST_COLORS = ['NONE', 'BLACK', 'WHITE', 'RED', 'YELLOW', 'GREEN', 'BLUE'];
-const ST_CSS = { NONE: 'transparent', BLACK: '#212121', WHITE: '#FFFFFF', RED: '#E53935', YELLOW: '#FDD835', GREEN: '#43A047', BLUE: '#1E88E5' };
+const ST_COLORS = ['NONE', 'BLACK', 'WHITE', 'RED', 'YELLOW', 'GREEN', 'BLUE', 'BROWN'];
+const ST_CSS = { NONE: 'transparent', BLACK: '#212121', WHITE: '#FFFFFF', RED: '#E53935', YELLOW: '#FDD835', GREEN: '#43A047', BLUE: '#1E88E5', BROWN: '#795548' };
 
 export class StatusMonitor {
   constructor(root, { hub, code }) {

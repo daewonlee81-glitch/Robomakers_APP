@@ -4,7 +4,7 @@
 # 0.25초마다 한 줄을 출력하고, 에디터는 이 줄을 터미널에서 숨기고 표로 보여 줍니다.
 #
 #   @ST:<전압 mV>,<전류 mA>,<방향>,<앞뒤 기울기>,<좌우 기울기>|A=<종류>:<값1>:<값2>|B=...
-#   종류: m 모터(각도, 속도) · c 색 센서(반사값, 색 번호: 0 모름 · 1 없음 2 검정 3 흰색 4 빨강 5 노랑 6 초록 7 파랑) · u 거리 센서(mm) · f 힘 센서(힘 0.1N, 눌림)
+#   종류: m 모터(각도, 속도) · c 색 센서(반사광, 색 번호: 0 모름 · 1 없음 2 검정 3 흰색 4 빨강 5 노랑 6 초록 7 파랑 8 갈색) · u 거리 센서(mm) · f 힘 센서(힘 0.1N, 눌림)
 #         e LMS-ESP32(워드블럭 ESP32 파일 · 센서 상태 비트) — 이때는 "@ES:..." 줄로 I2C 센서 값도 보냄
 #         g 자이로(EV3, 각도) · t 터치(EV3, 눌림) · i 적외선(EV3, 거리 %) · d 그 밖의 장치(장치 번호) · - 없음
 #         EV3 센서 포트에 EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지도 e · d 로 보임
@@ -14,8 +14,32 @@
 from pybricks.parameters import Port, Color
 from pybricks.tools import wait
 
-# 상태 탭에 보여 줄 색 (블록 기본 색 + 검정). 줄의 색 번호 = 이 순서 + 1
-_COLORS = (Color.NONE, Color.BLACK, Color.WHITE, Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE)
+# 상태 탭에 보여 줄 색 (블록 기본 색 + 검정 · 갈색 = EV3 가 예전부터 알아보던 7가지 + 없음). 줄의 색 번호 = 이 순서 + 1
+_COLORS = (Color.NONE, Color.BLACK, Color.WHITE, Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.BROWN)
+
+
+class _EV3Color:
+    """EV3 컬러센서: 펌웨어에 따라 색과 반사광을 읽는 방법이 다릅니다.
+    · 4.1 이상: 색 · 반사광 모두 RGB 모드 한 가지로 잼 (hsv() 가 있음) → 둘을 같이 읽어도 됨.
+    · 4.0: 색은 COLOR 모드, 반사광은 빨간 불 REFLECT 모드 → 번갈아 읽으면 매번 모드를 바꿔 느리고 불빛이 깜빡임.
+      그래서 1초씩 한 가지만 읽고, 다른 값은 마지막 값을 보여 줍니다."""
+
+    def __init__(self, s):
+        self.s = s
+        self.one = hasattr(s, "hsv")
+        self.r = 0
+        self.c = 0
+        self.n = 0
+
+    def read(self):
+        if self.one:
+            return int(self.s.reflection()), _color_id(self.s)
+        if (self.n // 4) % 2 == 0:
+            self.r = int(self.s.reflection())
+        else:
+            self.c = _color_id(self.s)
+        self.n += 1
+        return self.r, self.c
 
 
 def _color_setup(s):
@@ -106,7 +130,7 @@ def _ev3_probe(port, motor_port):
                       ("i", InfraredSensor), ("t", TouchSensor)):
         try:
             s = cls(port)
-            return [kind, _color_setup(s) if kind == "c" else s]
+            return [kind, _EV3Color(_color_setup(s)) if kind == "c" else s]
         except Exception:
             pass
     # EV3 센서가 아니면: EV3 케이블로 연결한 LMS-ESP32 · 허스키렌즈 브리지 (EV3 UART 센서처럼 보임)
@@ -117,8 +141,10 @@ def _read(kind, dev):
     if kind == "m":
         return dev.angle(), dev.speed()
     if kind == "c":
+        if isinstance(dev, _EV3Color):
+            return dev.read()
         if hasattr(dev, "reflection"):
-            return dev.reflection(), _color_id(dev)   # 색 센서: 반사광 + 색
+            return int(dev.reflection()), _color_id(dev)   # SPIKE 색 센서: 반사광 + 색 (같은 RGB I 모드)
         return dev.read(1)[0], 0                # PUPDevice (브리지일 수 있음): mode 1 = 반사값만
     if kind == "u":
         return dev.distance(), 0
