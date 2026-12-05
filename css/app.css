@@ -452,3 +452,12 @@ textarea.code:focus { outline: 2px solid var(--brand); }
 .varmon .vm-sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
 .varmon .vm-hit { animation: vmhit .5s ease-out; }
 @keyframes vmhit { from { background: #FFE082; } to { background: transparent; } }
+
+/* ── 저사양 기기 (js/lite.js) · 움직임 줄이기 설정: 계속 다시 그리는 효과를 끔 ── */
+html.lite .rm-new > .blocklyPath { filter: none; animation: none; }
+html.lite .cam-gray-btn { backdrop-filter: none; }
+html.lite .modal, html.lite .tt-dots, html.lite .es-hit .es-big, html.lite .varmon .vm-hit { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-new > .blocklyPath { animation: none; }
+  .modal, .tt-dots, .es-hit .es-big, .varmon .vm-hit { animation: none; }
+}

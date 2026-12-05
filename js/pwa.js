@@ -4,9 +4,9 @@
 //  · 📲 버튼: 설치 창 (설치 단추 또는 기기별 방법 · 오프라인 준비 상태 · AI 카메라 모델 받아 두기)
 //  · 새 버전이 올라오면 「다시 불러오기」 알림
 
-import { t } from './i18n.js?v=0.3.40';
-import { APP } from './config.js?v=0.3.40';
-import { OFFLINE_URLS } from './aicam.js?v=0.3.40';
+import { t } from './i18n.js?v=0.3.41';
+import { APP } from './config.js?v=0.3.41';
+import { OFFLINE_URLS } from './aicam.js?v=0.3.41';
 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
@@ -61,11 +61,15 @@ export function initPwa({ toast }) {
   const canSw = 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname));
   if (canSw) {
     const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then((reg) => {
+    // 오프라인용 파일(3MB)을 받는 일이 첫 화면 불러오기와 겹치지 않게, 화면이 다 뜨고 한가할 때 등록
+    const reg0 = () => navigator.serviceWorker.register('sw.js').then((reg) => {
       swReg = reg;
       // 1시간마다 새 버전 확인 (오래 켜 두는 교실 PC)
       setInterval(() => reg.update().catch(() => {}), 3600e3);
     }).catch(() => {});
+    const later = () => (window.requestIdleCallback ? requestIdleCallback(reg0, { timeout: 8000 }) : setTimeout(reg0, 3000));
+    if (hadController || document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       // 처음 설치할 때는 조용히, 버전이 바뀌었을 때만 알림
       if (hadController) showUpdate();

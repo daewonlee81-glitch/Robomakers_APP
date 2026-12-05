@@ -7,7 +7,7 @@
 //
 // precache.json 은 tools/build_sw.py 가 만듭니다 (tools/set_version.py 가 함께 실행).
 
-const VERSION = '0.3.40'; // tools/build_sw.py 가 바꿉니다 — 이 줄이 바뀌어야 브라우저가 새 버전을 알아챔
+const VERSION = '0.3.41'; // tools/build_sw.py 가 바꿉니다 — 이 줄이 바뀌어야 브라우저가 새 버전을 알아챔
 const APP_CACHE = 'rm-app-';
 const EXT_CACHE = 'rm-ext-v1';
 const WLLM_CACHE = 'rm-webllm-0.2.87';
@@ -20,7 +20,9 @@ async function fillCache(onlyMissing) {
   const cache = await caches.open(APP_CACHE + VERSION);
   const failed = [];
   // 하나씩 받아서 일부가 실패해도 나머지는 저장 (실패한 파일은 처음 쓸 때 다시 받음)
-  await Promise.all(files.map(async (f) => {
+  // 한꺼번에 90여 개를 받으면 느린 와이파이 · 저사양 태블릿이 버거워 4개씩 차례로
+  const queue = files.slice();
+  const one = async (f) => {
     try {
       if (onlyMissing && (await cache.match(f))) return;
       const r = await fetch(new Request(f, { cache: 'reload' }));
@@ -29,6 +31,9 @@ async function fillCache(onlyMissing) {
     } catch (e) {
       failed.push(f);
     }
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) await one(queue.shift());
   }));
   return failed;
 }

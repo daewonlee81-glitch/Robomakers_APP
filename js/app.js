@@ -1,22 +1,22 @@
 // app.js — 로보메이커스 워드블럭 웹 에디터 메인
 /* global Blockly */
 
-import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.40';
-import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.40';
-import { buildToolbox } from './toolbox.js?v=0.3.40';
-import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.40';
-import { makeZip } from './zip.js?v=0.3.40';
-import { initHelp } from './help.js?v=0.3.40';
-import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.40';
-import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.40';
-import { WebGamepad } from './gamepad.js?v=0.3.40';
-import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.40';
-import { HuskyMonitor } from './huskymon.js?v=0.3.40';
-import { initLearn } from './learn.js?v=0.3.40';
-import { initAiGuide } from './aiguide.js?v=0.3.40';
-import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.40';
-import { initTutor } from './tutor.js?v=0.3.40';
-import { initPwa } from './pwa.js?v=0.3.40';
+import { HUBS, getHubKey, setHubKey, hub } from './hubs.js?v=0.3.41';
+import { generatePython, teachNames, poseNames, handNames } from './blocks.js?v=0.3.41';
+import { buildToolbox } from './toolbox.js?v=0.3.41';
+import { PybricksHub, buildProgram, collectSources, CompileError } from './pybricks.js?v=0.3.41';
+import { makeZip } from './zip.js?v=0.3.41';
+import { initHelp } from './help.js?v=0.3.41';
+import { AICamera, COCO, COLOR_IDS, COLOR_CSS, TEACH_CLASSES, POSE_CLASSES, HANDL_CLASSES, COLOR_SLOTS } from './aicam.js?v=0.3.41';
+import { LANGS, getLang, setLang, t, applyDom, cocoLabel } from './i18n.js?v=0.3.41';
+import { WebGamepad } from './gamepad.js?v=0.3.41';
+import { EXAMPLES, emptyProgram } from './examples.js?v=0.3.41';
+import { HuskyMonitor } from './huskymon.js?v=0.3.41';
+import { initLearn } from './learn.js?v=0.3.41';
+import { initAiGuide } from './aiguide.js?v=0.3.41';
+import { StatusMonitor, statusProgram, EspMonitor } from './statusmon.js?v=0.3.41';
+import { initTutor } from './tutor.js?v=0.3.41';
+import { initPwa } from './pwa.js?v=0.3.41';
 
 const $ = (s) => document.querySelector(s);
 applyDom();
@@ -138,6 +138,28 @@ function highlight(code) {
     .join('\n');
 }
 
+// 블록을 바꿀 때마다 바로 만들면, 예제 불러오기·여러 블록 옮기기처럼 변경이 수십 번 한꺼번에 올 때
+// 코드 만들기 · 색칠 · 저장을 수십 번 해서 저사양 기기가 멈칫함 → 잠깐(120ms) 모았다가 한 번만.
+// 코드가 필요한 곳(실행 · 복사 · 다운로드)은 code() 로 읽어 밀린 갱신을 먼저 끝냄.
+let codeTimer = 0;
+function scheduleRefresh() {
+  if (codeTimer) return;
+  codeTimer = setTimeout(flushRefresh, 120);
+}
+function flushRefresh() {
+  if (!codeTimer) return;
+  clearTimeout(codeTimer);
+  codeTimer = 0;
+  refreshCode();
+  save();
+}
+const code = () => {
+  flushRefresh();
+  return currentCode;
+};
+addEventListener('pagehide', flushRefresh);
+document.addEventListener('visibilitychange', () => document.hidden && flushRefresh());
+
 function refreshCode() {
   try {
     currentCode = generatePython(workspace).code;
@@ -155,7 +177,7 @@ editToggle.addEventListener('change', () => {
   codeEdit.hidden = !on;
   $('#editNote').hidden = !on;
   if (!on) refreshCode();
-  else codeEdit.value = currentCode;
+  else codeEdit.value = code();
 });
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -192,9 +214,8 @@ function selectHub(key, keepBlocks = true) {
 
 workspace.addChangeListener((e) => {
   if (e.isUiEvent) return;
-  refreshCode();
+  scheduleRefresh();
   watchPreview();
-  save();
 });
 
 $('#hubSelect').addEventListener('change', (e) => {
@@ -226,7 +247,7 @@ $('#fileInput').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 // ── 다운로드 메뉴 ──
-const pyNow = () => (editToggle.checked ? codeEdit.value : currentCode);
+const pyNow = () => (editToggle.checked ? codeEdit.value : code());
 const downloads = {
   py: () => download(new Blob([pyNow()], { type: 'text/x-python' }), `${projectName()}.py`),
   zip: async () => {
@@ -236,7 +257,7 @@ const downloads = {
     download(makeZip(files), `${projectName()}.zip`);
   },
   esp32: async () => {
-    const { esp32Files } = await import('./esp32gen.js?v=0.3.40');
+    const { esp32Files } = await import('./esp32gen.js?v=0.3.41');
     download(makeZip(await esp32Files(pyNow(), `${projectName()}-esp32`)), `${projectName()}-esp32.zip`);
   },
   project: () => $('#btnSave').click(),
@@ -264,7 +285,7 @@ $('#btnExportPy').addEventListener('click', () => {
   downloads.py();
 });
 $('#btnCopyPy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText(editToggle.checked ? codeEdit.value : currentCode);
+  await navigator.clipboard.writeText(editToggle.checked ? codeEdit.value : code());
   toast(t('msg.copied'));
 });
 
@@ -363,7 +384,7 @@ const libCache = {};
 async function loadLib(name) {
   if (name in libCache) return libCache[name];
   if (!/^(rm_\w+|pupremote_hub|bluepad)$/.test(name)) return (libCache[name] = null);
-  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.40`, import.meta.url));
+  const r = await fetch(new URL(`../hublib/${name}.py?v=0.3.41`, import.meta.url));
   libCache[name] = r.ok ? await r.text() : null;
   return libCache[name];
 }
@@ -600,7 +621,7 @@ function errorHint() {
  * @param {boolean} andRun true = 내려받고 실행, false = 허브에 저장만 (허브 버튼으로 실행)
  */
 async function sendToHub(andRun, override) {
-  let src = override || (editToggle.checked ? codeEdit.value : currentCode);
+  let src = override || (editToggle.checked ? codeEdit.value : code());
   if (!override && !editToggle.checked && !generatePython(workspace).hasStart) {
     toast(t('msg.needStart'), 'err');
     return;
@@ -654,7 +675,7 @@ function initHuskyPane() {
   if (!h.lpf2 && !$('#paneHusky').hidden) document.querySelector('.tab[data-pane="panePython"]').click();
   const sel = $('#huskyPort');
   const ports = h.sensorPorts || [];
-  const used = (currentCode.match(/\bhusky_([A-F]|S[1-4])\b/) || [])[1];
+  const used = (code().match(/\bhusky_([A-F]|S[1-4])\b/) || [])[1];
   const keep = sel.value || used || localStorage.getItem('rm-husky-port') || (ports.includes('C') ? 'C' : ports[0]);
   sel.innerHTML = ports.map((p) => `<option>${p}</option>`).join('');
   sel.value = ports.includes(keep) ? keep : ports[0];
@@ -693,7 +714,7 @@ $('#btnHuskyRun').addEventListener('click', async () => {
 });
 
 // ───────────────────────── 로봇 상태 (배터리 · 포트) ─────────────────────────
-const statusMon = new StatusMonitor($('#statusView'), { hub, code: () => (editToggle.checked ? codeEdit.value : currentCode) });
+const statusMon = new StatusMonitor($('#statusView'), { hub, code: () => (editToggle.checked ? codeEdit.value : code()) });
 const espMon = new EspMonitor($('#espView')); // ESP32 I2C 센서 값 (@ES 줄)
 function renderStatusHead() {
   $('#statusHub').textContent = hubConn.connected
@@ -1248,7 +1269,7 @@ learnUi = initLearn({ workspace, load, hub, hubKey: getHubKey, toast, openSim })
 initTutor({
   workspace,
   toast,
-  code: () => (editToggle.checked ? codeEdit.value : currentCode),
+  code: () => (editToggle.checked ? codeEdit.value : code()),
   lastError: () => lastErr,
   status: () => statusMon.last,
   hubLabel: () => hub().label,
@@ -1258,7 +1279,7 @@ setConnUi();
 window.addEventListener('resize', () => Blockly.svgResize(workspace));
 initHelp({
   toast,
-  code: () => (editToggle.checked ? codeEdit.value : currentCode),
+  code: () => (editToggle.checked ? codeEdit.value : code()),
   terminal: () => term.textContent,
   get hubInfo() {
     return hubConn.connected ? hubConn.info : null;

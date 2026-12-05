@@ -2,6 +2,8 @@
 //   손 제스처 · 스켈레톤 · 자세 학습(관절 위치 + kNN) · 사물 인식(COCO 80종) · 사물 학습(이미지 특징 + kNN) · 색 인식 · 색 학습(색 덩어리 추적)
 // 계산은 모두 이 컴퓨터(브라우저) 안에서만 하고, 결과 숫자만 허브로 보낼 프레임으로 만듭니다.
 
+import { LITE } from './lite.js?v=0.3.41';
+
 const MP_VERSION = '1.2.2';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const MODELS = 'https://storage.googleapis.com/mediapipe-models';
@@ -346,7 +348,9 @@ export class AICamera {
 
   async start() {
     if (!this.stream) {
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      // 저사양 기기는 카메라를 작게 (모델 입력은 어차피 작아 인식률 차이는 거의 없음)
+      const size = LITE ? { width: 480, height: 360 } : { width: 640, height: 480 };
+      this.stream = await navigator.mediaDevices.getUserMedia({ video: { ...size, facingMode: 'user' }, audio: false });
       this.video.srcObject = this.stream;
       await this.video.play();
     }
@@ -375,7 +379,8 @@ export class AICamera {
     const v = this.video;
     const now = performance.now();
     // 최대 초당 15회만 계산해 화면·블록 편집이 끊기지 않게 합니다.
-    if (v.readyState >= 2 && v.currentTime !== this._lastTime && now - (this._lastRun || 0) >= 66) {
+    // 기본은 초당 15회. 계산이 오래 걸리는 기기는 걸린 시간의 2배만큼 쉬어서(최대 0.5초) 화면·블록 편집이 끊기지 않게
+    if (v.readyState >= 2 && v.currentTime !== this._lastTime && now - (this._lastRun || 0) >= (this._gap || 66)) {
       this._lastTime = v.currentTime;
       this._lastRun = now;
       if (this.canvas.width !== v.videoWidth) {
@@ -403,6 +408,9 @@ export class AICamera {
       } catch (e) {
         console.warn(e);
       }
+      const took = performance.now() - now;
+      this._cost = this._cost ? this._cost * 0.8 + took * 0.2 : took;
+      this._gap = Math.min(500, Math.max(LITE ? 100 : 66, this._cost * 2));
       this.onUpdate(this);
     }
     requestAnimationFrame(() => this._loop());

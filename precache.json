@@ -1,5 +1,5 @@
 {
-"version": "0.3.40",
+"version": "0.3.41",
 "files": [
 "./",
 "index.html",
@@ -27,6 +27,7 @@
 "js/lang/zh-TW.js",
 "js/learn.js",
 "js/lessons.js",
+"js/lite.js",
 "js/main.js",
 "js/multiport.js",
 "js/pwa.js",
